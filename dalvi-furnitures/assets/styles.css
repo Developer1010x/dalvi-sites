@@ -1,0 +1,2475 @@
+@charset "utf-8";
+/* ============================================================================
+   DALVI FURNITURES — "THE SPECIMEN BOOK"
+   Shared stylesheet for every page. Static, no build step, no framework.
+
+   THE DIRECTION
+   The grammar is taken from the product, not applied on top of it: the 2 mm
+   lipped edge of a laminated panel (.frame carries a border on exactly two
+   sides), the speckled cross-section of an E1 core (.seam), and the tick-marked
+   dimension line of a 2D layout drawing (.dim / .dim-rule, used wherever a
+   number appears). Nothing is rounded past 2px, because boards are cut square.
+   Nothing floats on a shadow, because furniture sits on a floor.
+
+   TWO ROOMS, NOT ONE ROOM WITH THE LIGHTS OFF
+   Light is warm paper — the specimen sheet on a bench. Dark is a cool,
+   blue-shifted CAD viewport — the drawing on a screen at 9 p.m. The accent
+   shifts hue AND role between them: light #A3341F (red-oxide primer) carries
+   white text; dark #FF7A55 (minium) carries near-black. Warm oak edge lines
+   survive into dark so the material never disappears.
+
+   HOW THEMING WORKS
+   1. The COMPLETE light palette is defined on bare :root, so a system-default
+      visitor is never left with an undefined colour.
+   2. @media (prefers-color-scheme: dark) guarded as :root:not([data-theme="light"])
+      redefines only the tokens that change.
+   3. :root[data-theme="dark"] repeats those same tokens, so the footer toggle
+      wins in both directions. assets/site.js stamps data-theme on <html> and
+      persists the choice to localStorage.
+   Never give a colour its only definition inside a media query. body always
+   paints an explicit token background.
+
+   .band is a COMPONENT, not a theme: it redeclares eight tokens on itself and
+   every child — .frame, .dim, .btn, .table — works unchanged and stays AA in
+   both themes.
+
+   CONTRAST
+   Every pairing in this sheet is one of the pre-verified pairings in the spec.
+   --line (1.38:1 light / 1.30:1 dark) is permitted ONLY on decorative hairlines
+   and table row separators. Anything interactive, structural or state-bearing
+   uses --line-strong (3.22:1 or better on every ground in both themes).
+
+   ORDER OF THIS FILE
+   1 tokens (light) · 2 dark via media · 3 dark via attribute · 4 reset
+   5 base type + scale utilities · 6 layout primitives · 7 components
+   8 motion (entirely inside a prefers-reduced-motion guard) · 9 print
+   ========================================================================= */
+
+
+/* ==========================================================================
+   1. TOKENS — LIGHT (the default, on bare :root)
+   ========================================================================== */
+
+:root {
+  /* -- colour: ground and ink ------------------------------------------- */
+  --bg: #F3F0E9;
+  --surface: #FBF9F4;
+  --surface-sunk: #E8E3D8;
+  --ink: #17140F;
+  --muted: #5A5246;
+  --placeholder: #6E655A;
+  --line: #D5CEC0;
+  --line-strong: #857C6D;
+  --accent: #A3341F;
+  --accent-hover: #7F2614;
+  --accent-ink: #FFFFFF;
+  --edge: #7C5A38;
+  --focus: #A3341F;
+  --error: #8A1F14;
+  --success: #2D5B34;
+
+  /* -- colour: the polarity-flipped material band ------------------------ */
+  --band: #221E18;
+  --band-ink: #F0EBE1;
+  --band-muted: #B5AA98;
+  --band-line: #332E27;
+  --band-line-strong: #787060;
+  --band-accent: #FF9070;
+  --band-edge: #A8814F;
+  /* ink that sits ON --band-accent inside the band: #221E18 on #FF9070 = 7.48 */
+  --band-accent-ink: #221E18;
+
+  /* -- colour: the product plate ----------------------------------------- */
+  /* The imported range is photographed as studio cutouts on near-white.
+     The plate is an explicit, framed, near-white ground so the cutout reads
+     as a specimen laid on a sheet rather than as a white rectangle pasted on
+     warm paper. Light: --surface + --ink (17.46:1). Dark: --band + --band-ink
+     (14.31:1). Both are pre-verified pairings. */
+  --plate: #FBF9F4;
+  --plate-ink: #17140F;
+
+  /* -- colour: the E1 core seam ------------------------------------------ */
+  --seam-base: #B99A6E;
+  --seam-l: #DCC7A2;
+  --seam-m: #C6A87C;
+  --seam-d: #9C7C52;
+
+  /* -- depth -------------------------------------------------------------- */
+  --shadow-rgb: 26, 20, 14;
+  --inset-top: inset 0 1px 0 rgba(255, 255, 255, .55);
+  --sh-nav: 0 1px 0 var(--line-strong);
+  --sh-dock: 0 -1px 0 var(--line-strong);
+  --sh-lift: 0 20px 48px -24px rgba(26, 20, 14, .34);
+  --sh-edge: inset 0 0 0 1px var(--line);
+  --scrim: rgba(26, 20, 14, .55);
+
+  /* -- space -------------------------------------------------------------- */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4rem;
+  --s-9: 6rem;
+  --s-10: 8rem;
+  --section-y: clamp(4rem, 2.6rem + 5.6vw, 7rem);
+  --gap: 1.5rem;
+
+  /* -- measure ------------------------------------------------------------ */
+  --w-page: 72rem;
+  --w-content: 60rem;
+  --w-prose: 34rem;
+  --w-narrow: 26rem;
+  --gutter: clamp(1.25rem, 4vw, 2.5rem);
+  /* Office photography is presently about 280x180. It is never allowed to
+     render wider than this, at any breakpoint, on any page. */
+  --plate-max: 380px;
+
+  /* -- geometry ----------------------------------------------------------- */
+  --r-0: 0;
+  --r-1: 2px;
+
+  /* -- stacking ----------------------------------------------------------- */
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-dock: 20;
+  --z-header: 30;
+  --z-drawer: 40;
+  --z-skip: 50;
+
+  /* -- motion ------------------------------------------------------------- */
+  --ease: cubic-bezier(.2, 0, 0, 1);
+  --t: 160ms var(--ease);
+  --t-slow: 240ms var(--ease);
+
+  /* -- type --------------------------------------------------------------- */
+  --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif;
+  --font-name: "Bitter", "Roboto Slab", Rockwell, "Bookman Old Style", Georgia,
+    "Noto Serif", "Liberation Serif", serif;
+
+  --fs-display: clamp(2.25rem, 1.45rem + 3.55vw, 3.5rem);
+  --fs-h1: clamp(1.75rem, 1.3rem + 2vw, 2.5rem);
+  --fs-figure: clamp(1.75rem, 1.3rem + 2vw, 2.5rem); /* same token as h1 */
+  --fs-h2: clamp(1.375rem, 1.2rem + 0.78vw, 1.875rem);
+  --fs-name: 1.375rem;
+  --fs-h3: 1.125rem;
+  --fs-lede: clamp(1.0625rem, 1.02rem + 0.2vw, 1.1875rem);
+  --fs-body: 1rem;
+  --fs-small: 0.875rem;
+  --fs-overline: 0.6875rem;
+
+  /* -- the core seam, as one reusable value ------------------------------- */
+  /* 22 hand-placed, non-repeating, soft-edged radial gradients over a base
+     tone. Aperiodic by construction: successive flecks sit 2.3%-7.4% apart, so
+     no interval repeats and the pattern never tiles at any width. Percentage
+     positions, pixel radii: the flecks spread with the viewport while staying
+     the same physical size. No hard stops, so nothing aliases at DPR 2.75. */
+  --seam-bg:
+    radial-gradient(2.6px 2.1px at 0.6% 49%, var(--seam-l) 0 52%, transparent 100%),
+    radial-gradient(2.3px 1.9px at 4.0% 27%, var(--seam-l) 0 64%, transparent 100%),
+    radial-gradient(3.4px 2.7px at 10.5% 71%, var(--seam-d) 0 70%, transparent 100%),
+    radial-gradient(3.7px 1.8px at 13.2% 85%, var(--seam-m) 0 52%, transparent 100%),
+    radial-gradient(2.1px 1.5px at 18.1% 68%, var(--seam-d) 0 52%, transparent 100%),
+    radial-gradient(3.7px 2.4px at 20.9% 85%, var(--seam-d) 0 58%, transparent 100%),
+    radial-gradient(3.8px 2.4px at 28.3% 84%, var(--seam-m) 0 64%, transparent 100%),
+    radial-gradient(2.6px 1.6px at 32.2% 87%, var(--seam-d) 0 58%, transparent 100%),
+    radial-gradient(3.7px 2.7px at 36.3% 65%, var(--seam-d) 0 58%, transparent 100%),
+    radial-gradient(3.3px 1.7px at 42.8% 19%, var(--seam-m) 0 70%, transparent 100%),
+    radial-gradient(3.8px 1.8px at 46.0% 33%, var(--seam-d) 0 70%, transparent 100%),
+    radial-gradient(2.1px 1.8px at 50.6% 51%, var(--seam-d) 0 70%, transparent 100%),
+    radial-gradient(3.9px 2.4px at 54.4% 29%, var(--seam-l) 0 70%, transparent 100%),
+    radial-gradient(2.4px 1.8px at 60.2% 45%, var(--seam-m) 0 64%, transparent 100%),
+    radial-gradient(1.7px 0.9px at 64.7% 86%, var(--seam-m) 0 52%, transparent 100%),
+    radial-gradient(2.5px 1.3px at 69.1% 87%, var(--seam-d) 0 64%, transparent 100%),
+    radial-gradient(3.7px 2.8px at 72.9% 18%, var(--seam-d) 0 58%, transparent 100%),
+    radial-gradient(3.8px 2.5px at 77.9% 65%, var(--seam-l) 0 52%, transparent 100%),
+    radial-gradient(1.8px 1.2px at 83.0% 80%, var(--seam-d) 0 52%, transparent 100%),
+    radial-gradient(3.6px 2.7px at 85.3% 31%, var(--seam-m) 0 52%, transparent 100%),
+    radial-gradient(2.2px 1.9px at 91.2% 77%, var(--seam-m) 0 52%, transparent 100%),
+    radial-gradient(1.6px 1.5px at 95.1% 50%, var(--seam-m) 0 52%, transparent 100%),
+    var(--seam-base);
+
+  color-scheme: light;
+}
+
+
+/* ==========================================================================
+   2. TOKENS — DARK, honoured by system preference
+   ========================================================================== */
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101315;
+    --surface: #171B1E;
+    --surface-sunk: #090B0D;
+    --ink: #E8EBEC;
+    --muted: #98A1A7;
+    --placeholder: #8A9298;
+    --line: #252B30;
+    --line-strong: #6F7980;
+    --accent: #FF7A55;
+    --accent-hover: #FF9070;
+    --accent-ink: #14100E;
+    --edge: #A8814F;
+    --focus: #FF9070;
+    --error: #FF9B8A;
+    --success: #7FC08C;
+
+    --band: #E6E2D8;
+    --band-ink: #16130F;
+    --band-muted: #57503F;
+    --band-line: #CFC9BB;
+    --band-line-strong: #7C7462;
+    --band-accent: #A3341F;
+    --band-edge: #7C5A38;
+    /* ink on --band-accent inside the band: #FFFFFF on #A3341F = 6.84 */
+    --band-accent-ink: #FFFFFF;
+
+    --plate: #E6E2D8;
+    --plate-ink: #16130F;
+
+    --seam-base: #5F4E33;
+    --seam-l: #8F7A55;
+    --seam-m: #7A6543;
+    --seam-d: #52432C;
+
+    --shadow-rgb: 0, 0, 0;
+    --inset-top: inset 0 1px 0 rgba(255, 255, 255, .045);
+    --sh-lift: 0 20px 48px -24px rgba(0, 0, 0, .72);
+    --scrim: rgba(0, 0, 0, .68);
+
+    color-scheme: dark;
+  }
+}
+
+
+/* ==========================================================================
+   3. TOKENS — DARK, forced by the footer toggle (wins in both directions)
+   ========================================================================== */
+
+:root[data-theme="dark"] {
+  --bg: #101315;
+  --surface: #171B1E;
+  --surface-sunk: #090B0D;
+  --ink: #E8EBEC;
+  --muted: #98A1A7;
+  --placeholder: #8A9298;
+  --line: #252B30;
+  --line-strong: #6F7980;
+  --accent: #FF7A55;
+  --accent-hover: #FF9070;
+  --accent-ink: #14100E;
+  --edge: #A8814F;
+  --focus: #FF9070;
+  --error: #FF9B8A;
+  --success: #7FC08C;
+
+  --band: #E6E2D8;
+  --band-ink: #16130F;
+  --band-muted: #57503F;
+  --band-line: #CFC9BB;
+  --band-line-strong: #7C7462;
+  --band-accent: #A3341F;
+  --band-edge: #7C5A38;
+  --band-accent-ink: #FFFFFF;
+
+  --plate: #E6E2D8;
+  --plate-ink: #16130F;
+
+  --seam-base: #5F4E33;
+  --seam-l: #8F7A55;
+  --seam-m: #7A6543;
+  --seam-d: #52432C;
+
+  --shadow-rgb: 0, 0, 0;
+  --inset-top: inset 0 1px 0 rgba(255, 255, 255, .045);
+  --sh-lift: 0 20px 48px -24px rgba(0, 0, 0, .72);
+  --scrim: rgba(0, 0, 0, .68);
+
+  color-scheme: dark;
+}
+
+
+/* ==========================================================================
+   4. RESET — minimal, opinionated only where it saves repetition
+   ========================================================================== */
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  /* the sticky header is 4rem; anchored sections must clear it */
+  scroll-padding-block-start: 5rem;
+}
+
+body,
+h1, h2, h3, h4, h5, h6,
+p, figure, figcaption, blockquote, dl, dd, ul, ol,
+fieldset, legend {
+  margin: 0;
+  padding: 0;
+}
+
+ul, ol { list-style: none; }
+
+fieldset { border: 0; min-inline-size: 0; }
+
+img, svg, video, canvas {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+a { color: inherit; }
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button { background: none; border: 0; }
+
+table { border-collapse: collapse; border-spacing: 0; }
+
+:target { scroll-margin-block-start: 5rem; }
+
+/* products.html adds a second sticky bar under the header, so anchored
+   sections need to clear both. */
+@supports selector(:has(*)) {
+  html:has(.index-bar) { scroll-padding-block-start: 8rem; }
+  html:has(.index-bar) :target { scroll-margin-block-start: 8rem; }
+}
+
+/* One focus ring, everywhere, never overridden. */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* Remove the UA ring only where :focus-visible is supported and has replaced it. */
+:focus:not(:focus-visible) { outline: none; }
+
+
+/* ==========================================================================
+   5. BASE TYPOGRAPHY + THE TYPE SCALE AS UTILITIES
+   --------------------------------------------------------------------------
+   RULE 1 — THE SLAB IS FOR NOMENCLATURE ONLY. Bitter 600 (.name) appears on
+   the wordmark, the six office product names, the five material names and the
+   three edge-profile names. Headings and the hero are Inter 600.
+   RULE 2 — WEIGHT 350 IS FORBIDDEN BELOW 28px. It exists only for .dim.
+   ========================================================================== */
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--fs-body);
+  font-weight: 400;
+  line-height: 1.62;
+  font-synthesis-weight: none;
+  -webkit-font-smoothing: antialiased;
+  counter-reset: fig;
+  /* the mobile action dock lives here; cleared at 64em */
+  padding-block-end: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+  /* No overflow-x:hidden here — it silently turns body into a scroll container
+     and breaks position:sticky on the masthead. Full-bleed bands escape with a
+     100%-width wrapper, never with negative margins, so nothing overflows. */
+}
+
+[hidden] { display: none !important; }
+
+body.is-locked { overflow: hidden; }
+
+:is(h1, .h1) {
+  font-size: var(--fs-h1);
+  line-height: 1.12;
+  font-weight: 600;
+  letter-spacing: -0.016em;
+  text-wrap: balance;
+}
+
+:is(h2, .h2) {
+  font-size: var(--fs-h2);
+  line-height: 1.22;
+  font-weight: 600;
+  letter-spacing: -0.008em;
+  text-wrap: balance;
+}
+
+:is(h3, .h3) {
+  font-size: var(--fs-h3);
+  line-height: 1.34;
+  font-weight: 600;
+  letter-spacing: -0.004em;
+}
+
+.display {
+  font-size: var(--fs-display);
+  line-height: 1.05;
+  font-weight: 600;
+  letter-spacing: -0.021em;
+  text-wrap: balance;
+}
+
+/* Bitter 600 — nomenclature only, never below 1.375rem. */
+.name {
+  font-family: var(--font-name);
+  font-size: var(--fs-name);
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+.name--lg { font-size: max(var(--fs-name), var(--fs-h2)); }
+
+.lede {
+  font-size: var(--fs-lede);
+  line-height: 1.55;
+  font-weight: 400;
+  color: var(--muted);
+  max-inline-size: var(--w-prose);
+  text-wrap: pretty;
+}
+
+p {
+  max-inline-size: var(--w-prose);
+  text-wrap: pretty;
+}
+
+.small {
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
+.muted { color: var(--muted); }
+
+.overline {
+  display: block;
+  font-size: var(--fs-overline);
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Tabular figures where numbers must align down a column — never on :root,
+   because proportional figures are correct inside running prose. */
+.nums,
+table,
+.utility,
+.quad,
+.installed,
+.dim,
+a[href^="tel:"] {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+strong, b { font-weight: 600; }
+
+abbr[title] { text-decoration: underline dotted; }
+
+::placeholder { color: var(--placeholder); opacity: 1; }
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+hr {
+  border: 0;
+  block-size: 1px;
+  background: var(--line);
+  margin-block: var(--s-6);
+}
+
+.rule { border-block-start: 1px solid var(--line); }
+.rule-strong { border-block-start: 1px solid var(--line-strong); }
+
+
+/* ==========================================================================
+   6. LAYOUT PRIMITIVES
+   ========================================================================== */
+
+/* .wrap — the outer container.
+   THE GUTTER IS A LOGICAL LONGHAND AND MUST STAY ONE. A `padding` shorthand
+   here silently overwrites padding-inline and the failure is invisible until
+   someone opens the page at 360px. Do not add `padding:` to this rule or to
+   anything that also sets a gutter. */
+.wrap {
+  inline-size: 100%;
+  max-inline-size: var(--w-page);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.wrap--content { max-inline-size: calc(var(--w-content) + 2 * var(--gutter)); }
+.wrap--prose { max-inline-size: calc(var(--w-prose) + 2 * var(--gutter)); }
+.wrap--narrow { max-inline-size: calc(var(--w-narrow) + 2 * var(--gutter)); }
+
+/* Measure caps applied to a block already inside a .wrap. */
+.content { max-inline-size: var(--w-content); }
+.prose { max-inline-size: var(--w-prose); }
+.narrow { max-inline-size: var(--w-narrow); }
+.prose li,
+.prose p { max-inline-size: var(--w-prose); }
+.u-wide { max-inline-size: none; }
+
+/* Sections. --section-y top and bottom; .section--flush drops the bottom pad
+   where a .seam is the section's own bottom edge. */
+.section { padding-block: var(--section-y); }
+.section--tight { padding-block: var(--s-7); }
+.section--flush { padding-block-end: 0; }
+.section--flush-top { padding-block-start: 0; }
+
+/* Full-bleed bands. The band is 100% wide and its child re-applies .wrap.
+   Never escape with negative margins. No section carries more than one band. */
+.bleed { inline-size: 100%; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+/* Every grid child is full width until a breakpoint says otherwise. */
+.grid > * { grid-column: 1 / -1; }
+
+/* Vertical rhythm helpers.
+   overline -> heading 0.75rem · heading -> lede 1rem · lede -> content 3rem
+   item -> item 2rem · sub-item -> sub-item 0.75rem */
+.section-head { margin-block-end: var(--s-7); }
+.section-head > .overline + :is(h1, h2, .h1, .h2, .display) { margin-block-start: var(--s-3); }
+.section-head > :is(h1, h2, .h1, .h2, .display) + .lede { margin-block-start: var(--s-4); }
+.section-head > .lede + * { margin-block-start: var(--s-4); }
+
+.stack > * + * { margin-block-start: var(--s-6); }
+.stack--tight > * + * { margin-block-start: var(--s-3); }
+.stack--loose > * + * { margin-block-start: var(--s-7); }
+.flow > * + * { margin-block-start: var(--s-4); }
+
+.cluster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  align-items: center;
+}
+
+/* Two-column pair (warranty covers / does not cover, contact detail pairs). */
+.cols-2 {
+  display: grid;
+  gap: var(--gap);
+}
+
+/* Visually hidden, still read by assistive technology. */
+.vh {
+  position: absolute !important;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Responsive visibility. Mobile-first, min-width only. These carry !important
+   because they must beat component display rules (.btn is inline-flex) no
+   matter where the component sits in the cascade.
+   .hide-lg  visible below 64em, gone at 64em and above
+   .show-lg  gone below 64em, display:block at 64em and above
+   .show-lg-flex  gone below 64em, display:inline-flex at 64em (use on .btn) */
+.show-lg,
+.show-lg-flex { display: none !important; }
+
+
+/* ==========================================================================
+   7. COMPONENTS
+   ========================================================================== */
+
+/* -- 7.1 Skip link ---------------------------------------------------------- */
+
+.skip-link {
+  /* fixed, not absolute: it must stay in view wherever the page is scrolled */
+  position: fixed;
+  inset-block-start: -100%;
+  inset-inline-start: var(--s-2);
+  z-index: var(--z-skip);
+  background: var(--accent);
+  color: var(--accent-ink);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-1);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  inset-block-start: var(--s-2);
+}
+
+
+/* -- 7.2 Utility bar -------------------------------------------------------- */
+
+.utility {
+  background: var(--surface-sunk);
+  border-block-end: 1px solid var(--line-strong);
+  color: var(--muted);
+  font-size: var(--fs-overline);
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.utility__inner {
+  min-block-size: 2.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+
+.utility__group {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+}
+
+.utility a {
+  color: var(--muted);
+  text-decoration: none;
+  padding-block: var(--s-2);
+}
+
+.utility a:hover { color: var(--ink); }
+
+/* Below 40em only the open-now chip and the phone number remain. */
+.utility__addr,
+.utility__opt { display: none; }
+
+
+/* -- 7.3 Status chip (open now / closed) ------------------------------------ */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.chip__dot {
+  inline-size: 8px;
+  block-size: 8px;
+  flex: 0 0 8px;
+  background: var(--success);
+  border-radius: 50%;
+}
+
+.chip.is-closed .chip__dot { background: var(--muted); }
+
+
+/* -- 7.4 Masthead and navigation -------------------------------------------- */
+
+.masthead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-header);
+  background: var(--bg);
+  /* Opaque. No backdrop-filter: a compositor layer on mid-range Android for
+     no gain on a bar that is already opaque. */
+}
+
+.masthead.is-scrolled { box-shadow: var(--sh-nav); }
+
+.masthead__inner {
+  min-block-size: 4rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+
+.wordmark {
+  display: inline-block;
+  text-decoration: none;
+  color: var(--ink);
+  line-height: 1.1;
+}
+
+.wordmark__name {
+  display: block;
+  font-family: var(--font-name);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.wordmark__sub {
+  display: block;
+  margin-block-start: 2px;
+  font-size: var(--fs-overline);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.nav { display: none; }
+
+.nav__list {
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+}
+
+.nav__link {
+  display: inline-block;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+  padding-block: var(--s-2);
+  background-image: linear-gradient(var(--accent), var(--accent));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1px;
+}
+
+.nav__link:hover,
+.nav__link:focus-visible {
+  color: var(--ink);
+  background-size: 100% 1px;
+}
+
+.nav__link[aria-current="page"] {
+  color: var(--ink);
+  background-size: 100% 1px;
+}
+
+.masthead__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+/* Hamburger — a real button, 44px minimum. */
+.nav-toggle {
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-1);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.nav-toggle__bars,
+.nav-toggle__bars::before,
+.nav-toggle__bars::after {
+  display: block;
+  inline-size: 18px;
+  block-size: 1px;
+  background: currentColor;
+}
+
+.nav-toggle__bars { position: relative; }
+.nav-toggle__bars::before,
+.nav-toggle__bars::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+}
+.nav-toggle__bars::before { inset-block-start: -6px; }
+.nav-toggle__bars::after { inset-block-start: 6px; }
+
+.nav-toggle[aria-expanded="true"] .nav-toggle__bars { background: transparent; }
+.nav-toggle[aria-expanded="true"] .nav-toggle__bars::before { inset-block-start: 0; transform: rotate(45deg); }
+.nav-toggle[aria-expanded="true"] .nav-toggle__bars::after { inset-block-start: 0; transform: rotate(-45deg); }
+
+
+/* -- 7.5 Mobile drawer ------------------------------------------------------ */
+
+.drawer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-drawer);
+  visibility: hidden;
+}
+
+.drawer.is-open { visibility: visible; }
+
+.drawer__scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  opacity: 0;
+}
+
+.drawer.is-open .drawer__scrim { opacity: 1; }
+
+.drawer__panel {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: min(20rem, 86vw);
+  background: var(--surface);
+  box-shadow: var(--sh-lift);
+  border-inline-start: 1px solid var(--line-strong);
+  padding: var(--s-5);
+  padding-block-end: calc(var(--s-8) + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transform: translateX(100%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+}
+
+.drawer.is-open .drawer__panel { transform: translateX(0); }
+
+.drawer__close {
+  align-self: flex-end;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-1);
+  cursor: pointer;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.drawer__list {
+  display: flex;
+  flex-direction: column;
+}
+
+.drawer__list a {
+  display: block;
+  padding-block: var(--s-4);
+  border-block-end: 1px solid var(--line);
+  text-decoration: none;
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.drawer__list a[aria-current="page"] { color: var(--accent); }
+
+
+/* -- 7.6 Buttons and links -------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-block-size: 2.75rem;
+  padding: var(--s-3) var(--s-5);
+  border: 1px solid transparent;
+  border-radius: var(--r-1);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn--primary:hover,
+.btn--primary:focus-visible {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.btn--ghost {
+  background: transparent;
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.btn--ghost:hover,
+.btn--ghost:focus-visible { border-color: var(--ink); }
+
+.btn--sm {
+  min-block-size: 2.25rem;
+  padding: var(--s-2) var(--s-3);
+  font-size: var(--fs-small);
+}
+
+.btn--block { inline-size: 100%; }
+
+.btn[aria-disabled="true"],
+.btn:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+
+/* Text links. accent-as-text is 6.01:1 light / 7.25:1 dark. */
+.link {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.link:hover { color: var(--accent-hover); }
+
+.link--ink { color: var(--ink); }
+.link--ink:hover { color: var(--accent); }
+
+.link--quiet {
+  color: var(--muted);
+  font-weight: 400;
+}
+.link--quiet:hover { color: var(--ink); }
+
+/* Prose links inside running copy. */
+.prose a:not(.btn):not(.link) {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+
+/* -- 7.7 The edge band — THE signature ------------------------------------- */
+/* The 2 mm lipping, as a border. Every framed element carries a border on
+   exactly two sides, never four, so it reads as a laminated panel seen at
+   three-quarters rather than as a generic bordered card.
+   Applied to FOUR things only: the hero photograph, the six category tiles,
+   the material sample frames, and the contact form panel. Do not spread it. */
+
+.frame {
+  position: relative;
+  display: block;
+  background: var(--surface);
+  border-inline-start: 3px solid var(--edge);
+  border-block-end: 3px solid var(--edge);
+  box-shadow: var(--sh-edge);
+  overflow: hidden;
+}
+
+/* The image generator emits <picture style="aspect-ratio:…"> wrapping an <img>.
+   The frame owns the crop, so the picture is stretched to fill it and the
+   inline aspect-ratio stops applying (it only governs an auto dimension). */
+.frame > picture,
+.frame > img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.frame img {
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.frame--4x3 { aspect-ratio: 4 / 3; }
+.frame--3x2 { aspect-ratio: 3 / 2; }
+.frame--1x1 { aspect-ratio: 1 / 1; }
+.frame--16x9 { aspect-ratio: 16 / 9; }
+
+/* THE OFFICE PHOTOGRAPH CAP. The present office photography is about 280x180
+   and a reshoot is booked. No office photograph renders wider than
+   --plate-max at any breakpoint; the surrounding whitespace is the editorial
+   frame that makes the restraint read as a plate in a specimen book. */
+.frame--plate { max-inline-size: var(--plate-max); }
+
+/* :empty fallback — a category with no usable photograph still looks
+   deliberate: the board core itself, at the frame's aspect ratio. */
+.frame:empty { background: var(--seam-bg); }
+
+/* The state change costs nothing and moves nothing: the 3px borders already
+   exist, so only their colour changes and no reflow is possible. */
+a:hover .frame,
+a:focus-visible .frame,
+.tile:hover .frame,
+.tile:focus-visible .frame { border-color: var(--accent); }
+
+
+/* -- 7.8 The core seam ------------------------------------------------------ */
+
+.seam {
+  block-size: 16px;
+  inline-size: 100%;
+  background: var(--seam-bg);
+}
+
+
+/* -- 7.9 Figures and the caption law ---------------------------------------- */
+/* Automatic numbering, zero JavaScript, zero maintenance: swap or remove a
+   photograph and the numbering reflows itself. EVERY CAPTION CARRIES A FACT
+   THE BODY DOES NOT — what the thing is, what it is made of, where it was
+   shot, or what year. A caption that restates the headline is deleted. */
+
+figure { counter-increment: fig; }
+
+figcaption {
+  margin-block-start: var(--s-3);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--muted);
+  max-inline-size: var(--w-prose);
+}
+
+figcaption::before {
+  content: "Fig. " counter(fig, decimal-leading-zero) " — ";
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+/* Product cards and other repeated media are NOT plates in the document and
+   must not consume a figure number. */
+.figure--unnumbered { counter-increment: none; }
+.figure--unnumbered figcaption::before { content: none; }
+
+
+/* -- 7.10 The dimension line ------------------------------------------------ */
+/* Every number on the site is drawn as a drafting callout rather than typed
+   as a stat: a figure in tabular-nums above a 1px rule whose ends terminate in
+   9px tick serifs. Degrades to plain tabular text if anything fails. */
+
+.dim {
+  display: block;
+  font: 350 var(--fs-figure) / 1 var(--font-ui);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.dim-rule {
+  position: relative;
+  display: block;
+  block-size: 1px;
+  background: var(--line-strong);
+  margin-block: var(--s-3);
+}
+
+.dim-rule::before,
+.dim-rule::after {
+  content: "";
+  position: absolute;
+  inset-block-start: -4px;
+  inline-size: 1px;
+  block-size: 9px;
+  background: var(--line-strong);
+}
+
+.dim-rule::before { inset-inline-start: 0; }
+.dim-rule::after { inset-inline-end: 0; }
+
+
+/* -- 7.11 The four questions ------------------------------------------------ */
+
+.quad {
+  display: grid;
+  gap: var(--s-7);
+}
+
+.quad__cell > .overline + .dim { margin-block-start: var(--s-3); }
+
+.quad__note {
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.proofline {
+  margin-block-start: var(--s-7);
+  padding-block-start: var(--s-4);
+  border-block-start: 1px solid var(--line);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums lining-nums;
+  max-inline-size: none;
+}
+
+
+/* -- 7.12 The two pillars (home page: MADE and IMPORTED) -------------------- */
+/* Both ranges get equal billing inside the first screen. No frame here — the
+   edge band stays scarce — just a 3px structural rule and the type hierarchy. */
+
+.pillars {
+  display: grid;
+  gap: var(--s-7);
+}
+
+.pillar {
+  border-block-start: 3px solid var(--line-strong);
+  padding-block-start: var(--s-4);
+}
+
+.pillar > .overline + :is(h2, .h2) { margin-block-start: var(--s-3); }
+.pillar > :is(h2, .h2) + p { margin-block-start: var(--s-4); }
+.pillar > * + .btn-row { margin-block-start: var(--s-5); }
+
+.pillar__meta {
+  margin-block-start: var(--s-4);
+  font-size: var(--fs-small);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+
+/* -- 7.13 Category tiles ---------------------------------------------------- */
+
+.tiles {
+  display: grid;
+  gap: var(--gap);
+}
+
+.tile {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The office photograph cap is structural here, not a matter of discipline:
+   a single-column tile at 639px would otherwise blow a 280px source up to
+   589px wide. See --plate-max. */
+.tile .frame,
+.hero__media .frame,
+.specimen__media .frame { max-inline-size: var(--plate-max); }
+
+.tile__code { margin-block-end: var(--s-3); }
+
+.tile__name {
+  margin-block-start: var(--s-4);
+  display: block;
+}
+
+.tile__spec {
+  margin-block-start: var(--s-2);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.tile:hover .tile__name,
+.tile:focus-visible .tile__name { color: var(--accent); }
+
+
+/* -- 7.14 Inline conversion row --------------------------------------------- */
+/* Not a section: one row on hairline rules. No card, no background, no button.
+   Between the proof panel and the footer there is never more than two
+   consecutive sections without an action. */
+
+.rule-row {
+  border-block: 1px solid var(--line-strong);
+  padding-block: var(--s-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  align-items: flex-start;
+}
+
+.rule-row p { margin: 0; }
+
+
+/* -- 7.15 The material band (polarity flip) --------------------------------- */
+/* Eight tokens redeclared on the component. Everything inside — .frame, .dim,
+   .btn, .table, figcaption — works unchanged and stays AA in both themes. */
+
+.band {
+  background: var(--band);
+  color: var(--band-ink);
+  --ink: var(--band-ink);
+  --muted: var(--band-muted);
+  --line: var(--band-line);
+  --line-strong: var(--band-line-strong);
+  --accent: var(--band-accent);
+  --accent-hover: var(--band-accent);
+  --accent-ink: var(--band-accent-ink);
+  --edge: var(--band-edge);
+  --focus: var(--band-accent);
+  --surface: transparent;
+}
+
+/* The sunk band: same ground family, no polarity flip. Depth without shadow. */
+.sunk {
+  background: var(--surface-sunk);
+  box-shadow: var(--inset-top);
+}
+
+.materials {
+  display: grid;
+  gap: var(--gap);
+}
+
+.material__name { margin-block-start: var(--s-4); }
+
+.material__spec {
+  margin-block-start: var(--s-2);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+
+/* -- 7.16 The process chain — vertical at every breakpoint ------------------ */
+/* 60rem minus gaps leaves about 166px per step for a name plus a sentence in
+   a 5-across layout: roughly 22 characters a line. It runs vertically. */
+
+.chain {
+  position: relative;
+  max-inline-size: var(--w-content);
+  padding-inline-start: var(--s-5);
+  border-inline-start: 1px solid var(--line-strong);
+}
+
+.chain::before,
+.chain::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(-1 * var(--s-5) - 4px);
+  inline-size: 9px;
+  block-size: 1px;
+  background: var(--line-strong);
+}
+
+.chain::before { inset-block-start: 0; }
+.chain::after { inset-block-end: 0; }
+
+.chain__step { position: relative; }
+
+.chain__step::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0.55em;
+  inset-inline-start: calc(-1 * var(--s-5) - 4px);
+  inline-size: 9px;
+  block-size: 1px;
+  background: var(--line-strong);
+}
+
+.chain__step + .chain__step { margin-block-start: var(--s-6); }
+
+.chain__name {
+  margin-block-start: var(--s-2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.chain__note {
+  margin-block-start: var(--s-2);
+  color: var(--muted);
+}
+
+
+/* -- 7.17 Warranty block ---------------------------------------------------- */
+/* The one place on the site where the company writes down what it will not do. */
+
+.warranty {
+  border-inline-start: 3px solid var(--accent);
+  padding-inline-start: var(--s-5);
+  max-inline-size: var(--w-content);
+}
+
+.marklist { max-inline-size: var(--w-prose); }
+
+.marklist > li {
+  border-block-start: 1px solid var(--line);
+  padding-block: var(--s-3);
+  line-height: 1.5;
+}
+
+.marklist > li:last-child { border-block-end: 1px solid var(--line); }
+
+.marklist--wide { max-inline-size: none; }
+
+
+/* -- 7.18 Tables ------------------------------------------------------------ */
+
+.table {
+  inline-size: 100%;
+  max-inline-size: var(--w-content);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.table caption {
+  text-align: start;
+  font-size: var(--fs-overline);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding-block-end: var(--s-3);
+}
+
+.table thead th {
+  text-align: start;
+  font-size: var(--fs-overline);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding-block: var(--s-3);
+  padding-inline-end: var(--s-4);
+  border-block-end: 1px solid var(--line-strong);
+}
+
+.table td,
+.table tbody th {
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  text-align: start;
+  vertical-align: baseline;
+  padding-block: var(--s-3);
+  padding-inline-end: var(--s-4);
+  border-block-start: 1px solid var(--line);
+}
+
+.table tbody th {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.table td:last-child,
+.table tbody th:last-child { padding-inline-end: 0; }
+
+/* An empty cell is better than an invented one. Mark it, do not fill it. */
+.table td:empty::after {
+  content: "—";
+  color: var(--muted);
+}
+
+/* Two-column key/value spec table. */
+.table--spec tbody th {
+  inline-size: 42%;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Stacked below 52em, a real table at and above it — never a horizontally
+   scrolling table on a phone. Cells carry data-label. */
+.table--stack,
+.table--stack tbody,
+.table--stack tr,
+.table--stack td,
+.table--stack th { display: block; inline-size: 100%; }
+
+.table--stack thead { display: none; }
+
+.table--stack tr {
+  border-block-start: 1px solid var(--line-strong);
+  padding-block: var(--s-3);
+}
+
+.table--stack td {
+  border: 0;
+  padding-block: var(--s-1);
+  display: flex;
+  gap: var(--s-3);
+  justify-content: space-between;
+}
+
+.table--stack td::before {
+  content: attr(data-label);
+  font-size: var(--fs-overline);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  flex: 0 0 auto;
+  padding-block-start: 0.2em;
+}
+
+
+/* -- 7.19 Specimen rows (products.html) ------------------------------------- */
+
+.specimen + .specimen { margin-block-start: var(--section-y); }
+
+.specimen__code { margin-block-end: var(--s-3); }
+
+.specimen__name { display: block; }
+
+.specimen__body > * + * { margin-block-start: var(--s-4); }
+
+.specimen__table { margin-block-start: var(--s-5); }
+
+
+/* -- 7.20 Sticky specimen index --------------------------------------------- */
+
+.index-bar {
+  position: sticky;
+  inset-block-start: 4rem;
+  z-index: var(--z-sticky);
+  background: var(--bg);
+  border-block-end: 1px solid var(--line-strong);
+}
+
+.index-bar__list {
+  display: flex;
+  gap: var(--s-5);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.index-bar__list > li { scroll-snap-align: start; }
+
+.index-bar__link {
+  display: inline-block;
+  white-space: nowrap;
+  padding-block: var(--s-3);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+  border-block-end: 2px solid transparent;
+}
+
+.index-bar__link:hover { color: var(--ink); }
+
+.index-bar__link[aria-current="true"],
+.index-bar__link[aria-current="page"] {
+  color: var(--ink);
+  border-block-end-color: var(--accent);
+}
+
+.index-bar__code {
+  font-size: var(--fs-overline);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+  margin-inline-end: var(--s-2);
+}
+
+
+/* -- 7.21 Installed projects ------------------------------------------------ */
+
+.installed { font-variant-numeric: tabular-nums lining-nums; }
+
+.installed__note {
+  margin-block-start: var(--s-5);
+  max-inline-size: var(--w-prose);
+}
+
+
+/* -- 7.22 Currency stamp ---------------------------------------------------- */
+
+.currency-stamp {
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums lining-nums;
+  max-inline-size: var(--w-content);
+}
+
+
+/* -- 7.23 The imported catalogue -------------------------------------------- */
+/* 347 products in two tiers: 133 with a written description, materials,
+   colours and tags; 214 with a model code and millimetre dimensions only.
+   Both tiers must look finished. The photography is the supplier's studio
+   cutouts on near-white, so the media area is an explicit PLATE — a framed,
+   near-white ground with the cutout contained inside it, which reads as a
+   specimen laid on a sheet instead of a white rectangle pasted on paper. */
+
+.filter-bar {
+  border-block: 1px solid var(--line-strong);
+  padding-block: var(--s-4);
+  display: grid;
+  gap: var(--s-4);
+}
+
+.filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.filter-group__label {
+  flex: 0 0 auto;
+  margin-inline-end: var(--s-2);
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-block-size: 2.25rem;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-1);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.filter-chip:hover { border-color: var(--ink); }
+
+.filter-chip[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.filter-chip__count {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums lining-nums;
+  opacity: .8;
+}
+
+.filter-bar__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.result-count {
+  font-size: var(--fs-small);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.result-count b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.search {
+  display: flex;
+  gap: var(--s-2);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.catalogue {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
+  gap: var(--gap);
+  margin-block-start: var(--s-6);
+}
+
+/* Phones: two cards per row. One per row made the 347-piece list about
+   190,000px of scrolling; two halves that and keeps each piece recognisable. */
+@media (max-width: 39.99em) {
+  .catalogue {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-5) var(--s-3);
+  }
+  .catalogue .card__media { padding: var(--s-2); }
+  .catalogue .card__name { font-size: 0.9375rem; }
+  .catalogue .card__desc { -webkit-line-clamp: 3; line-clamp: 3; }
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.card__media {
+  aspect-ratio: 1 / 1;
+  background: var(--plate);
+  color: var(--plate-ink);
+  /* a real border, not an inset shadow: box-shadow may never be transitioned,
+     and this one has to change colour on hover */
+  border: 1px solid var(--line-strong);
+  display: grid;
+  place-items: center;
+  padding: var(--s-3);
+  overflow: hidden;
+}
+
+.card__media > picture {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* Contain, never cover: a studio cutout must not be cropped. !important
+   because the image generator writes object-fit as an inline style — pass
+   fit="contain" and lqip=False when generating the imported grid, and this
+   rule is only the safety net. */
+.card__media img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain !important;
+}
+
+.card__media:empty { background: var(--seam-bg); }
+
+.card__body { padding-block-start: var(--s-3); }
+
+.card__code {
+  font-size: var(--fs-overline);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.card__name {
+  margin-block-start: var(--s-1);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.004em;
+}
+
+.card__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Whole-card hit area without nesting interactive elements. */
+.card__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.card:hover .card__media,
+.card:focus-within .card__media { border-color: var(--accent); }
+
+/* The whole card is the hit area, so the focus ring must be drawn around the
+   whole card rather than around the anchor's text box. Only move the ring
+   where :has() can actually put it back. */
+@supports selector(:has(*)) {
+  .card:has(.card__link:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .card .card__link:focus-visible { outline: none; }
+}
+
+.card:hover .card__name,
+.card:focus-within .card__name { color: var(--accent); }
+
+.card__type {
+  margin-block-start: var(--s-1);
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.card__dims {
+  margin-block-start: var(--s-2);
+  font-size: var(--fs-small);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Tier 2 — code and millimetre dimensions only. The dimensions become the
+   headline fact rather than a footnote, so the card still carries weight. */
+.card--sparse .card__dims {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+  margin-block-start: var(--s-3);
+}
+
+.tag {
+  display: inline-block;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid var(--line);
+  font-size: var(--fs-overline);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.card[hidden] { display: none; }
+
+.empty {
+  border: 1px solid var(--line-strong);
+  padding: var(--s-6);
+  margin-block-start: var(--s-6);
+  background: var(--surface);
+  max-inline-size: var(--w-prose);
+}
+
+.empty > * + * { margin-block-start: var(--s-3); }
+
+/* Progressive disclosure for the 18-record dossiers and long spec records. */
+.disclose {
+  border-block-start: 1px solid var(--line);
+}
+
+.disclose > summary {
+  cursor: pointer;
+  padding-block: var(--s-3);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  list-style: none;
+}
+
+.disclose > summary::-webkit-details-marker { display: none; }
+
+.disclose > summary::after {
+  content: " +";
+  color: var(--accent);
+}
+
+.disclose[open] > summary::after { content: " –"; }
+
+.disclose__body { padding-block-end: var(--s-4); }
+
+
+/* -- 7.24 Forms ------------------------------------------------------------- */
+/* A real <label> above every control. Placeholders show format only, never a
+   label. 16px minimum on every control, or iOS Safari zooms on focus. */
+
+.form-panel {
+  background: var(--surface);
+  border-inline-start: 3px solid var(--edge);
+  border-block-end: 3px solid var(--edge);
+  box-shadow: var(--sh-edge);
+  padding: var(--s-5);
+}
+
+.form > * + * { margin-block-start: var(--s-5); }
+
+.field { display: block; }
+
+.field__label {
+  display: block;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+  margin-block-end: var(--s-2);
+}
+
+.field__req {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.field__hint {
+  display: block;
+  margin-block-start: var(--s-2);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.control,
+.form input[type="text"],
+.form input[type="tel"],
+.form input[type="email"],
+.form input[type="search"],
+.form input[type="url"],
+.form input[type="number"],
+.form input[type="file"],
+.form select,
+.form textarea {
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: var(--s-3) var(--s-4);
+  /* 16px minimum: anything smaller triggers zoom-on-focus in iOS Safari */
+  font-size: 1rem;
+  font-family: inherit;
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-1);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.form textarea {
+  min-block-size: 7rem;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.form select {
+  /* room for the native arrow we removed with appearance:none */
+  padding-inline-end: var(--s-7);
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    calc(100% - 1.25rem) calc(50% + 2px),
+    calc(100% - 1rem) calc(50% + 2px);
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.form input[type="file"] {
+  padding: var(--s-2) var(--s-3);
+  line-height: 2;
+}
+
+.form input[type="file"]::file-selector-button {
+  margin-inline-end: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-1);
+  background: var(--surface-sunk);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.control:hover,
+.form input:hover,
+.form select:hover,
+.form textarea:hover { border-color: var(--ink); }
+
+/* Fieldsets — radio groups for "Do you have a floor plan?" and "Reply on". */
+.fieldset {
+  border: 0;
+  padding: 0;
+}
+
+.fieldset__legend {
+  display: block;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--ink);
+  margin-block-end: var(--s-2);
+  padding: 0;
+}
+
+.radio-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+
+.radio {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-block-size: 2.75rem;
+  padding-inline-end: var(--s-2);
+  font-size: var(--fs-body);
+  cursor: pointer;
+}
+
+.radio input[type="radio"],
+.radio input[type="checkbox"] {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin: 0;
+  accent-color: var(--accent);
+  flex: 0 0 auto;
+}
+
+/* Error state. Colour is never the only signal: a 2px --error inline-start
+   rule plus message text in --ink at weight 600, and the message names the
+   field. The red carries no reading load. */
+.field.is-invalid {
+  border-inline-start: 2px solid var(--error);
+  padding-inline-start: var(--s-3);
+}
+
+.control[aria-invalid="true"],
+.form :is(input, select, textarea)[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.field__error {
+  display: block;
+  margin-block-start: var(--s-2);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.field__error:empty { display: none; }
+
+.form-status {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Honeypot — off-screen, never focusable, never announced. */
+.hp {
+  position: absolute !important;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Success — one of only two elements on the site permitted --sh-lift. */
+.success {
+  background: var(--surface);
+  border-inline-start: 3px solid var(--accent);
+  box-shadow: var(--sh-lift);
+  padding: var(--s-6);
+}
+
+.success > * + * { margin-block-start: var(--s-4); }
+
+
+/* -- 7.25 Contact details column -------------------------------------------- */
+
+.detail-list > div + div {
+  margin-block-start: var(--s-4);
+  padding-block-start: var(--s-4);
+  border-block-start: 1px solid var(--line);
+}
+
+.detail-list dt {
+  font-size: var(--fs-overline);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-block-end: var(--s-1);
+}
+
+.detail-list dd {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.55;
+}
+
+address {
+  font-style: normal;
+  line-height: 1.62;
+  max-inline-size: var(--w-prose);
+}
+
+
+/* -- 7.26 Footer ------------------------------------------------------------ */
+
+.footer {
+  border-block-start: 1px solid var(--line-strong);
+  padding-block: var(--s-8) var(--s-6);
+}
+
+.footer__grid {
+  display: grid;
+  gap: var(--s-7);
+}
+
+.footer__head {
+  margin-block-end: var(--s-4);
+}
+
+.footer__list > li + li { margin-block-start: var(--s-2); }
+
+.footer__list a {
+  text-decoration: none;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  line-height: 1.6;
+}
+
+.footer__list a:hover { color: var(--ink); }
+
+.footer__code {
+  font-size: var(--fs-overline);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+  margin-inline-end: var(--s-2);
+}
+
+.footer__bottom {
+  margin-block-start: var(--s-7);
+  padding-block-start: var(--s-4);
+  border-block-start: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-block-size: 2.25rem;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-1);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.theme-toggle:hover { border-color: var(--ink); }
+
+
+/* -- 7.27 Mobile action dock ------------------------------------------------ */
+/* Below 64em there is a persistent call and WhatsApp affordance for the whole
+   scroll. body carries the matching bottom padding so it never covers the
+   footer's last line. Visible without JavaScript; JS only makes it slide. */
+
+.dock {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: var(--z-dock);
+  display: flex;
+  background: var(--surface);
+  box-shadow: var(--sh-dock);
+  padding-block-end: env(safe-area-inset-bottom, 0px);
+}
+
+.dock__btn {
+  flex: 1 1 50%;
+  min-block-size: 3.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  text-decoration: none;
+  border: 0;
+}
+
+.dock__btn--primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.dock__btn--primary:hover { background: var(--accent-hover); }
+
+.dock__btn--ghost {
+  background: var(--surface);
+  color: var(--ink);
+  border-inline-start: 1px solid var(--line-strong);
+}
+
+.dock__btn--ghost:hover { color: var(--accent); }
+
+/* Focus rings must not be clipped by the dock's own edge. */
+.dock__btn:focus-visible { outline-offset: -4px; }
+
+
+/* ==========================================================================
+   BREAKPOINTS — min-width, em-based, mobile-first. No max-width queries.
+   ========================================================================== */
+
+/* -- 40em / 640px ----------------------------------------------------------- */
+@media (min-width: 40em) {
+  .utility__opt { display: inline-flex; }
+
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quad { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gap); }
+  .materials { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .footer__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* -- 52em / 832px ----------------------------------------------------------- */
+@media (min-width: 52em) {
+  .utility__addr { display: inline-flex; }
+
+  .col-6 { grid-column: span 6; }
+
+  .cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .rule-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-5);
+  }
+
+  /* The stacked table becomes a real table. */
+  .table--stack { display: table; }
+  .table--stack thead { display: table-header-group; }
+  .table--stack tbody { display: table-row-group; }
+  .table--stack tr { display: table-row; padding-block: 0; border-block-start: 0; }
+  .table--stack td,
+  .table--stack th { display: table-cell; inline-size: auto; }
+  .table--stack td {
+    padding-block: var(--s-3);
+    padding-inline-end: var(--s-4);
+    border-block-start: 1px solid var(--line);
+  }
+  .table--stack td::before { content: none; }
+
+  .index-bar__list {
+    overflow-x: visible;
+    scroll-snap-type: none;
+    flex-wrap: wrap;
+  }
+
+  .pillars { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+
+  .form-panel { padding: var(--s-6); }
+}
+
+/* -- 64em / 1024px ---------------------------------------------------------- */
+@media (min-width: 64em) {
+  :root { --gap: 2rem; }
+
+  body { padding-block-end: 0; }
+
+  .dock { display: none; }
+  .nav-toggle,
+  .drawer { display: none; }
+
+  .nav { display: block; }
+
+  .hide-lg { display: none !important; }
+  .show-lg { display: block !important; }
+  .show-lg-flex { display: inline-flex !important; }
+
+  .col-4 { grid-column: span 4; }
+  .col-5 { grid-column: span 5; }
+  .col-6 { grid-column: span 6; }
+  .col-7 { grid-column: span 7; }
+  .col-8 { grid-column: 1 / 9; }
+
+  .order-first { order: -1; }
+  .order-last { order: 1; }
+
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .quad { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .materials { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .footer__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+  /* Specimen rows alternate 7/5 and 5/7 without changing DOM order. */
+  .specimen--flip .specimen__media { order: -1; }
+
+  .catalogue {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  }
+
+  .filter-bar__foot { align-items: center; }
+}
+
+/* -- 80em / 1280px ----------------------------------------------------------
+   Deliberately empty. At 1280px the container has already reached its 72rem
+   ceiling and centres itself, the gutter clamp has already maxed at 2.5rem,
+   and --gap has been 2rem since 64em. Nothing changes here, so no rule is
+   written here. */
+
+
+/* ==========================================================================
+   8. MOTION
+   --------------------------------------------------------------------------
+   ONE DURATION, ONE EASING. Transitioned properties: color, background-color,
+   border-color, outline-color, opacity, and transform on the drawer and dock
+   only. Never width, height, margin, padding, inset, font-size or box-shadow —
+   layout properties cost a reflow on a mid-range Android and buy nothing.
+
+   EVERY transition declaration lives inside this guard. Reduced-motion users
+   get the final state on first paint. assets/site.js mirrors it exactly:
+   it adds .js-motion to <html> only when the query matches, so the reveal is
+   never constructed for them — and if JavaScript fails entirely, content is
+   visible because the hidden state is scoped to .js-motion.
+   ========================================================================== */
+
+@media (prefers-reduced-motion: no-preference) {
+
+  /* (1) Nav links — the underline grows, the colour warms, nothing reflows. */
+  .nav__link {
+    transition: color var(--t), background-size var(--t);
+  }
+
+  /* (2) The .frame edge band — only the colour of an already-drawn border, so
+     nothing reflows and the tile never shifts a pixel. box-shadow is never
+     transitioned. */
+  .frame,
+  .card__media {
+    transition: border-color var(--t);
+  }
+
+  /* (3) Buttons, links, chips and controls. */
+  .btn,
+  .link,
+  .link--ink,
+  .link--quiet,
+  .filter-chip,
+  .theme-toggle,
+  .nav-toggle,
+  .dock__btn,
+  .tile__name,
+  .card__name,
+  .utility a,
+  .footer__list a,
+  .index-bar__link,
+  .control,
+  .form input,
+  .form select,
+  .form textarea {
+    transition:
+      color var(--t),
+      background-color var(--t),
+      border-color var(--t),
+      outline-color var(--t);
+  }
+
+  /* (5) The mobile drawer. */
+  .drawer__panel { transition: transform var(--t-slow); }
+  .drawer__scrim { transition: opacity var(--t-slow); }
+
+  /* (6) The mobile action dock — slides up once past 40vh, then stays.
+     Scoped to .js-motion so a JS failure leaves the dock in place. */
+  .js-motion .dock { transition: transform var(--t-slow); }
+  .js-motion .dock:not(.is-up) { transform: translateY(100%); }
+
+  /* (7) ONE scroll reveal: section headings and the four drafting figures.
+     Nothing else reveals — not tiles, not paragraphs, not images. */
+  .js-motion .reveal {
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 320ms var(--ease), transform 320ms var(--ease);
+  }
+
+  .js-motion .reveal.is-in {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Belt and braces. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* ==========================================================================
+   9. PRINT — a buyer will print the spec sheet and carry it into a meeting.
+   ========================================================================== */
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  :root {
+    --bg: #FFFFFF;
+    --surface: #FFFFFF;
+    --surface-sunk: #FFFFFF;
+    --plate: #FFFFFF;
+    --ink: #000000;
+    --muted: #333333;
+    --line: #BBBBBB;
+    --line-strong: #666666;
+    --accent: #000000;
+    --edge: #666666;
+    --band: #FFFFFF;
+    --band-ink: #000000;
+    --band-muted: #333333;
+    --band-line: #BBBBBB;
+    --band-line-strong: #666666;
+    --band-accent: #000000;
+    --band-edge: #666666;
+  }
+
+  body {
+    background: #FFFFFF;
+    color: #000000;
+    font-size: 10.5pt;
+    line-height: 1.45;
+    padding-block-end: 0;
+  }
+
+  /* Navigation, conversion furniture and decoration carry nothing on paper. */
+  .skip-link,
+  .utility,
+  .masthead,
+  .nav,
+  .nav-toggle,
+  .drawer,
+  .dock,
+  .index-bar,
+  .filter-bar,
+  .search,
+  .theme-toggle,
+  .seam,
+  .btn,
+  .btn-row,
+  .rule-row,
+  .chip,
+  .card__tags,
+  [data-theme-toggle] {
+    display: none !important;
+  }
+
+  .band,
+  .sunk {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+  }
+
+  .wrap {
+    max-inline-size: none;
+    padding-inline: 0;
+  }
+
+  .section { padding-block: 10mm; }
+
+  .frame,
+  .form-panel,
+  .success {
+    border: 1px solid #666666;
+    box-shadow: none;
+    max-inline-size: 90mm;
+  }
+
+  .card__media {
+    box-shadow: none;
+    border: 1px solid #BBBBBB;
+  }
+
+  img { max-inline-size: 90mm; }
+
+  figcaption::before { color: #000000; }
+
+  .catalogue {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6mm;
+  }
+
+  .table { max-inline-size: none; }
+
+  .table thead th,
+  .table td,
+  .table tbody th { border-color: #999999; }
+
+  /* Keep decision-grade blocks whole across a page break. */
+  .specimen,
+  .card,
+  .quad__cell,
+  .chain__step,
+  figure,
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  h1, h2, h3, .name {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  /* Print the destination of a link the reader cannot click. */
+  .prose a[href^="http"]::after,
+  .footer a[href^="http"]::after,
+  .link[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 8.5pt;
+    word-break: break-all;
+  }
+
+  a[href^="tel:"]::after,
+  a[href^="mailto:"]::after { content: ""; }
+
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+
+/* ==========================================================================
+   ADDED FOR index.html — PHOTOGRAPHY NOT YET SHOT
+   --------------------------------------------------------------------------
+   .frame:empty paints the board-core swatch, but :empty is literal: a frame
+   holding an <!--IMG:...--> marker whose photograph has not been taken yet
+   comes back from tools/generate.py holding a "MISSING IMAGE" comment plus
+   the newline around it, so it is no longer :empty and falls back to a blank
+   --surface panel instead.
+
+   .frame--pending paints the same board-core ground behind the picture. While
+   the shot is outstanding the frame reads as a specimen plate awaiting its
+   photograph; once the photograph lands it covers the ground completely and
+   the class costs nothing. Remove it per frame as each shot is delivered.
+
+   Currently on: the hero (workshop-floor). The five material samples now
+   carry stand-in photographs; see docs/PHOTOS-NEEDED.md.
+   ========================================================================== */
+
+.frame--pending { background: var(--seam-bg); }
+
+/* ── .card__desc — the written description on a tier-1 imported piece ──────
+   Only 133 of the 347 have one. It sits between the type and the dimensions,
+   clamped so a long description cannot make one card tower over its row. */
+.card__desc {
+  margin-block-start: var(--s-2);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+}
+
+/* ── .pillars--three — the home page's three strands ───────────────────────
+   Made · Supplied · Imported. .pillars is repeat(2, …) from 52em up, so a
+   third child would wrap to a 2+1 orphan row and the dealership would read
+   as an afterthought bolted onto a two-column layout. This modifier keeps
+   the three stacked until there is room for three real columns, then makes
+   them equal-width siblings. Nothing about .pillar itself changes. */
+@media (min-width: 52em) {
+  .pillars--three { grid-template-columns: 1fr; gap: var(--s-7); }
+}
+
+@media (min-width: 64em) {
+  .pillars--three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
+}
+
+/* Photography is now full resolution, so frames may fill their column. */
+:root { --plate-max: 100%; }

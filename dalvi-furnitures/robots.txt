@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Add your domain here once the site is live, e.g.
+# Sitemap: https://example.com/sitemap.xml

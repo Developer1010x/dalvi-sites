@@ -1,0 +1,2324 @@
+@charset "utf-8";
+/* ═══════════════════════════════════════════════════════════════════════════
+   DALVI STONES — "THE QUARRY RECORD"
+   Shared stylesheet for index.html · products.html · quality.html · contact.html
+
+   THE DIRECTION
+   A trade broadsheet, not a brochure. The eighteen researched stone records ARE
+   the design: a masthead with a live dateline, 3px section rules carrying
+   auto-numbered folios, marginalia in the outer column, dotted-leader spec rows,
+   and — the signature move — every block dimension DRAWN to one shared CSS scale
+   so the eighteen elevations line up down the register column and become a
+   direct size comparison. Paper has no rounded corners and no shadows, so this
+   sheet has none either: elevation is expressed only by ground shifts
+   (--bg → --panel → --band) and by EXACTLY THREE rule weights —
+     1px  var(--line)         hairline between rows
+     2px  var(--line-strong)  boundary of a panel / register
+     3px  var(--rule)         the section rule that opens every section
+   A fourth weight makes the page read as unstyled rather than designed.
+
+   HOW THEMING WORKS
+   The COMPLETE light palette is declared on bare :root — every colour has its
+   definition there, so nothing depends on a media query being evaluated. The
+   dark palette is then redeclared twice, with identical values:
+     1. @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) }
+        — honours the operating system when the reader has made no choice, and
+          steps aside the moment they explicitly choose light.
+     2. :root[data-theme="dark"]
+        — the manual toggle, which must beat the system in both directions.
+   assets/site.js writes data-theme onto <html> and persists it in localStorage.
+   body carries an explicit background: var(--bg) so the page never borrows a
+   host background. Contrast ratios in this file are the pre-verified pairings
+   from the spec; do not invent new colour combinations.
+
+   ORDER OF THIS FILE
+   1 tokens · 2 dark · 3 reset · 4 base type · 5 type-scale utilities
+   6 layout primitives · 7 components · 8 signature moves · 9 motion · 10 print
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+
+/* ───────────────────────────────────────────────────────────────────────────
+   1 · TOKENS — the complete LIGHT set, on bare :root
+   ─────────────────────────────────────────────────────────────────────────── */
+:root {
+  /* Grounds. --bg is paper; --panel is the sunk panel (spec tables, fields,
+     dossier interior, row hover, empty state); --band is the full-width
+     section band (Standing Invitation and the Dateline Facts strip only).
+     In light these step DOWN in luminance; in dark they step UP. */
+  --bg:            #F5F1EA;
+  --panel:         #E9E0CE;
+  --band:          #E1D6C1;
+
+  /* Text. ink 15.74:1 on bg · ink-soft 10.92:1 · muted 6.41:1 (AA everywhere) */
+  --ink:           #1A1815;
+  --ink-soft:      #3A342C;
+  --muted:         #5E564C;
+
+  /* Accent — links, fills, the marginalia rule. 6.81:1 on bg as text. */
+  --accent:        #9A2B1E;
+  --accent-hover:  #7E2216;
+  --accent-ink:    #F5F1EA;
+
+  /* WhatsApp green — the standing conversion action only. */
+  --wa:            #1F7A4C;
+  --wa-hover:      #17603B;
+  --wa-ink:        #F5F1EA;
+
+  /* Rules. Three weights, three tokens. --line is DECORATIVE (1.98:1) and
+     never carries state alone; --line-strong is 3.10:1 (non-text AA);
+     --line-input is 4.35:1 on bg / 3.74:1 on panel, where fields always sit. */
+  --line:          #BBAC93;
+  --line-strong:   #998769;
+  --line-input:    #7C6F5C;
+  --rule:          #1A1815;
+
+  --focus:         #9A2B1E;
+  --sel-bg:        #9A2B1E;
+  --sel-ink:       #F5F1EA;
+
+  --grain-opacity: 0.035;
+  --plate-filter:  none;
+  --plate-border:  1px solid var(--line);
+
+  /* Space */
+  --s1:  0.25rem;
+  --s2:  0.5rem;
+  --s3:  0.75rem;
+  --s4:  1rem;
+  --s5:  1.5rem;
+  --s6:  2rem;
+  --s7:  3rem;
+  --s8:  4rem;
+  --s9:  6rem;
+  --s10: 8rem;
+  --s11: 12rem;
+
+  --measure:      34rem;   /* hard cap on prose, applied to the <p> itself */
+  --frame:        78rem;   /* 1248px */
+  --masthead-h:   3.25rem;
+  --actionbar-h:  3.5rem;
+  --tap:          2.75rem;
+  --filterbar-h:  4rem;    /* used only to offset the sticky <thead> */
+
+  /* Radius. --r-0 on absolutely everything; --r-1 ONLY on operable controls. */
+  --r-0: 0;
+  --r-1: 2px;
+
+  /* Shadow. Zero box-shadows sitewide. These two are 1px rules expressed as
+     shadows because the elements are sticky/fixed and a border would shift
+     layout. They are permanent and are never toggled on scroll. */
+  --shadow-none:        none;
+  --shadow-masthead:    0 1px 0 var(--line);
+  --shadow-actionbar:   0 -1px 0 var(--line);
+  --shadow-field-focus: inset 0 0 0 1px var(--ink);
+
+  --z-base:      0;
+  --z-plate:     1;
+  --z-filterbar: 20;
+  --z-masthead:  30;
+  --z-tray:      40;
+  --z-menu:      50;
+  --z-skip:      60;
+
+  /* Type */
+  --ff-serif: 'Newsreader', Georgia, 'Times New Roman', 'Noto Serif', serif;
+  --ff-mono:  'IBM Plex Mono', ui-monospace, SFMono-Regular, 'Roboto Mono', Menlo, Consolas, monospace;
+
+  /* Escape hatch: if Newsreader at 17px tests thin on a ~1.5 DPR mid-range
+     Android panel, raise this to 450. Never go below 400. */
+  --w-body: 400;
+
+  --fs-wordmark:  1.0625rem;
+  --fs-display:   clamp(2.5rem, 1.5rem + 4.4vw, 4.5rem);
+  --fs-h1:        clamp(2rem, 1.35rem + 2.9vw, 3.25rem);
+  --fs-h2:        clamp(1.5rem, 1.2rem + 1.35vw, 2.125rem);
+  --fs-h3:        1.1875rem;
+  --fs-deck:      clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+  --fs-body:      1.0625rem;
+  --fs-longform:  1.1875rem;
+  --fs-pullquote: clamp(1.375rem, 1.1rem + 1.2vw, 1.875rem);
+  --fs-small:     0.9375rem;
+  --fs-caption:   0.8125rem;
+  --fs-overline:  0.6875rem;
+  --fs-folio:     0.6875rem;
+  --fs-thead:     0.6875rem;
+  --fs-spec:      0.9375rem;
+  --fs-button:    0.75rem;
+  --fs-micro:     0.625rem;
+
+  /* The one animated timing on the site. */
+  --dur: 140ms;
+  --ease: ease-out;
+}
+
+
+/* ───────────────────────────────────────────────────────────────────────────
+   2 · DARK — declared twice with identical values so the toggle wins both ways
+   ─────────────────────────────────────────────────────────────────────────── */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:            #14120F;
+    --panel:         #26211A;
+    --band:          #2E2820;
+
+    --ink:           #EDE7DC;
+    --ink-soft:      #CFC7B9;
+    --muted:         #A79C8C;
+
+    --accent:        #E4735C;
+    --accent-hover:  #F08A72;
+    --accent-ink:    #14120F;
+
+    --wa:            #3FBF7F;
+    --wa-hover:      #5FD199;
+    --wa-ink:        #14120F;
+
+    --line:          #4C4339;
+    --line-strong:   #6A5F50;
+    --line-input:    #7E7261;
+    --rule:          #EDE7DC;
+
+    --focus:         #E4735C;
+    --sel-bg:        #E4735C;
+    --sel-ink:       #14120F;
+
+    --grain-opacity: 0;
+    --plate-filter:  brightness(0.94) contrast(1.03) saturate(0.98);
+    --plate-border:  1px solid var(--line);
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg:            #14120F;
+  --panel:         #26211A;
+  --band:          #2E2820;
+
+  --ink:           #EDE7DC;
+  --ink-soft:      #CFC7B9;
+  --muted:         #A79C8C;
+
+  --accent:        #E4735C;
+  --accent-hover:  #F08A72;
+  --accent-ink:    #14120F;
+
+  --wa:            #3FBF7F;
+  --wa-hover:      #5FD199;
+  --wa-ink:        #14120F;
+
+  --line:          #4C4339;
+  --line-strong:   #6A5F50;
+  --line-input:    #7E7261;
+  --rule:          #EDE7DC;
+
+  --focus:         #E4735C;
+  --sel-bg:        #E4735C;
+  --sel-ink:       #14120F;
+
+  --grain-opacity: 0;
+  --plate-filter:  brightness(0.94) contrast(1.03) saturate(0.98);
+  --plate-border:  1px solid var(--line);
+}
+
+/* Tell the UA which form-control palette to paint (scrollbars, date pickers). */
+:root { color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; } }
+:root[data-theme="dark"]  { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+
+
+/* ───────────────────────────────────────────────────────────────────────────
+   3 · RESET — minimal, and nothing that fights the document
+   ─────────────────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body,
+h1, h2, h3, h4, h5, h6,
+p, figure, blockquote, dl, dd, ol, ul, fieldset, legend, pre {
+  margin: 0;
+}
+
+ul[class], ol[class] { list-style: none; padding: 0; }
+
+h1, h2, h3, h4, h5, h6 { font-weight: inherit; font-size: inherit; text-wrap: balance; }
+
+img, picture, svg, video, canvas {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  margin: 0;
+}
+
+button { cursor: pointer; }
+
+table { border-collapse: separate; border-spacing: 0; }
+
+fieldset { border: 0; padding: 0; min-inline-size: 0; }
+
+hr {
+  border: 0;
+  border-block-start: 1px solid var(--line);
+  margin: 0;
+}
+
+[hidden] { display: none !important; }
+
+::selection { background: var(--sel-bg); color: var(--sel-ink); }
+
+/* THE FOCUS RING. Never removed, never replaced by a border colour change.
+   It sits in the 2px gap on the page ground where accent measures 6.81:1
+   (light) / 6.15:1 (dark). */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* Where the element's own fill IS accent, WhatsApp green, or an ink fill,
+   the ring switches to ink — 15.74:1 / 15.19:1 on the ground behind it. */
+.btn--accent:focus-visible,
+.btn--wa:focus-visible,
+.chip[aria-pressed="true"]:focus-visible {
+  outline-color: var(--ink);
+}
+
+
+/* ───────────────────────────────────────────────────────────────────────────
+   4 · BASE TYPOGRAPHY
+   ─────────────────────────────────────────────────────────────────────────── */
+body {
+  font-family: var(--ff-serif);
+  font-size: var(--fs-body);
+  font-weight: var(--w-body);
+  line-height: 1.65;
+  color: var(--ink);
+  background-color: var(--bg);
+  /* PAPER GRAIN — light only, a 90px tiled background-image on <body>.
+     Never a position:fixed overlay and never mix-blend-mode: both repaint on
+     every scroll frame on a mid-range Android. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  background-size: 90px 90px;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  counter-reset: folio;
+  /* Room for the fixed action bar below 52em; see §7 ACTION BAR. */
+  padding-block-end: 4.5rem;
+}
+
+/* Press ink has no tooth. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body { background-image: none; }
+}
+:root[data-theme="dark"] body { background-image: none; }
+@media (prefers-contrast: more) { body { background-image: none; } }
+
+@media (min-width: 52em) {
+  body { padding-block-end: 0; }
+  /* …except that the Block List tray shares the action-bar element and appears
+     at ANY width once a stone is selected. */
+  body:has(.actionbar.is-tray) { padding-block-end: 4.5rem; }
+}
+
+p { max-inline-size: var(--measure); }
+p + p, .prose > * + p { margin-block-start: 1.25rem; }
+
+/* A run of body copy. Paragraph rhythm survives a figure or a note dropped
+   between two paragraphs, which `p + p` alone would not. */
+.prose > p { max-inline-size: var(--measure); }
+
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+a:hover { color: var(--accent-hover); }
+
+strong, b { font-weight: 600; }
+em, i { font-style: italic; }
+
+small { font-size: var(--fs-small); }
+
+abbr[title] { text-decoration: underline dotted; text-underline-offset: 0.2em; }
+
+code, kbd, samp, pre {
+  font-family: var(--ff-mono);
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Every mono numeral is tabular so columns of figures align. */
+.mono, .t-caption, .t-overline, .t-folio, .t-thead, .t-spec,
+.t-button, .t-micro, .btn, .chip, .tag {
+  font-family: var(--ff-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Anchored dossiers and deep links must clear the sticky masthead. */
+:target,
+[id] { scroll-margin-block-start: calc(var(--masthead-h) + 1rem); }
+
+
+/* ───────────────────────────────────────────────────────────────────────────
+   5 · THE TYPE SCALE, as utility classes
+   Element defaults follow each utility so a bare <h2> is already correct.
+   ─────────────────────────────────────────────────────────────────────────── */
+.t-wordmark {
+  font-family: var(--ff-serif);
+  font-size: var(--fs-wordmark);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.t-display {
+  font-family: var(--ff-serif);
+  font-size: var(--fs-display);
+  font-weight: 300;
+  letter-spacing: -0.022em;
+  line-height: 1.04;
+  color: var(--ink);
+}
+
+.t-h1, h1 {
+  font-family: var(--ff-serif);
+  font-size: var(--fs-h1);
+  font-weight: 400;
+  letter-spacing: -0.016em;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.t-h2, h2 {
+  font-family: var(--ff-serif);
+  font-size: var(--fs-h2);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.18;
+  color: var(--ink);
+}
+
+.t-h3, h3 {
+  font-family: var(--ff-serif);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  letter-spacing: -0.004em;
+  line-height: 1.32;
+  color: var(--ink);
+}
+
+/* The standfirst under every H1. Italic is 400 — the only italic weight
+   loaded, and it survives a cheap panel. */
+.t-deck {
+  font-family: var(--ff-serif);
+  font-size: var(--fs-deck);
+  font-weight: 400;
+  font-style: italic;
+  line-height: 1.55;
+  color: var(--ink-soft);
+  max-inline-size: var(--measure);
+}
+
+.t-body {
+  font-family: var(--ff-serif);
+  font-size: var(--fs-body);
+  font-weight: var(--w-body);
+  line-height: 1.65;
+  max-inline-size: var(--measure);
+}
+
+/* Home Feature and the quality.html Commitment prose ONLY. The eighteen stone
+   histories are set at --fs-body, because a dossier is scanned, not read. */
+.t-longform {
+  font-family: var(--ff-serif);
+  font-size: var(--fs-longform);
+  font-weight: 400;
+  line-height: 1.7;
+  max-inline-size: var(--measure);
+}
+
+.t-pullquote {
+  font-family: var(--ff-serif);
+  font-size: var(--fs-pullquote);
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: -0.01em;
+  line-height: 1.34;
+  color: var(--ink);
+}
+
+.t-small {
+  font-family: var(--ff-serif);
+  font-size: var(--fs-small);
+  font-weight: 400;
+  line-height: 1.55;
+}
+
+.t-caption {
+  font-size: var(--fs-caption);
+  font-weight: 400;
+  letter-spacing: 0.005em;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.t-overline {
+  font-size: var(--fs-overline);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.t-folio {
+  font-size: var(--fs-folio);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.t-thead {
+  font-size: var(--fs-thead);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--muted);
+}
+
+/* Mohs values, block dimensions, thicknesses, register values. */
+.t-spec {
+  font-size: var(--fs-spec);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.t-button {
+  font-size: var(--fs-button);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+/* The '1 M' grid label on the block elevation and title-block cell labels.
+   Nothing else. */
+.t-micro {
+  font-size: var(--fs-micro);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  color: var(--muted);
+}
+
+/* Colour helpers — the only permitted text colours. */
+.t-ink      { color: var(--ink); }
+.t-ink-soft { color: var(--ink-soft); }
+.t-muted    { color: var(--muted); }
+.t-accent   { color: var(--accent); }
+
+/* Measure helpers. */
+.measure     { max-inline-size: var(--measure); }
+.no-measure  { max-inline-size: none; }
+
+
+/* ───────────────────────────────────────────────────────────────────────────
+   6 · LAYOUT PRIMITIVES
+   ─────────────────────────────────────────────────────────────────────────── */
+
+/* THE FRAME.
+   ⚠ NEVER write a `padding` shorthand on .wrap. A shorthand silently
+   overwrites padding-inline and kills the gutter. Logical longhands only,
+   and measure the rendered gutter at 360px, 768px and 1440px. */
+.wrap {
+  max-inline-size: var(--frame);
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+@media (min-width: 40em) { .wrap { padding-inline: 2rem; } }
+@media (min-width: 64em) { .wrap { padding-inline: 3rem; } }
+@media (min-width: 80em) { .wrap { padding-inline: 4rem; } }
+
+/* THE SECTION GRID. Every page section is a grid; asymmetry is the rule.
+   4 columns base → 8 at 40em → 12 at 52em. */
+.sec {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 1rem;
+  row-gap: var(--s6);
+  border-block-start: 3px solid var(--rule);
+  padding-block: var(--s8);
+}
+@media (min-width: 40em) { .sec { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+@media (min-width: 52em) {
+  .sec {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 1.5rem;
+    padding-block: var(--s9);
+  }
+}
+@media (min-width: 64em) { .sec { padding-block: var(--s10); } }
+
+/* A grid with no section rule of its own — used inside .band and .colophon,
+   which draw their own 3px boundaries. */
+.sec--flush { border-block-start: 0; }
+.band .sec,
+.colophon .sec { border-block-start: 0; }
+
+/* THE FOLIO RULE. The section head auto-numbers itself and renumbers when a
+   section is added or removed. Pages that want a named folio add
+   .sec-head--named and set --folio to a QUOTED string, e.g.
+   style="--folio:'§ REGISTER · 18 RECORDS'". */
+.sec-head {
+  grid-column: 1 / -1;
+  counter-increment: folio;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: var(--s3);
+  padding-block-start: var(--s3);
+}
+.sec-head::after {
+  content: "§ " counter(folio, decimal-leading-zero);
+  font: 400 var(--fs-folio)/1 var(--ff-mono);
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  justify-self: end;
+}
+.sec-head--named::after { content: var(--folio, "§"); }
+
+/* The head's own contents: an overline and/or a heading, stacked. */
+.sec-head__title { display: grid; gap: var(--s3); }
+
+/* GRID PLACEMENT. Everything is full-width until the 12-column grid exists;
+   asymmetry begins at 52em. */
+.col-full   { grid-column: 1 / -1; }
+.col-prose  { grid-column: 1 / -1; }
+.col-quote  { grid-column: 1 / -1; }
+.col-aside  { grid-column: 1 / -1; }
+.col-side   { grid-column: 1 / -1; }
+.col-plate  { grid-column: 1 / -1; }
+
+@media (min-width: 52em) {
+  .col-prose { grid-column: 1 / 8; }
+  .col-quote { grid-column: 2 / 10; }
+}
+@media (min-width: 64em) {
+  .col-aside { grid-column: 9 / 12; align-self: start; }
+  .col-side  { grid-column: 9 / 13; align-self: start; }
+  .col-plate { grid-column: 6 / -1; }
+}
+
+/* A vertical stack inside a grid cell. */
+.stack       { display: grid; gap: var(--s5); align-content: start; justify-items: start; }
+.stack--tight{ gap: var(--s3); }
+.stack--wide { gap: var(--s6); }
+
+/* A row of actions. Wraps rather than overflows. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3) var(--s4);
+}
+
+/* THE BAND — full-width section ground, 3px rule above and below.
+   Used by the Dateline Facts strip and the Standing Invitation only. */
+.band {
+  background-color: var(--band);
+  border-block: 3px solid var(--rule);
+}
+
+/* Visibility helpers for the two labels that change with width. */
+.u-narrow { display: initial; }
+.u-wide   { display: none; }
+@media (min-width: 52em) {
+  .u-narrow { display: none; }
+  .u-wide   { display: initial; }
+}
+
+/* The clip-rect pattern — reachable by a screen reader, never display:none. */
+.visually-hidden {
+  position: absolute !important;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+  padding: 0;
+  margin: -1px;
+}
+
+/* The skip link — first in the DOM, visible only on focus. */
+.skip-link {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: var(--z-skip);
+  transform: translateY(-120%);
+  background: var(--ink);
+  color: var(--bg);
+  font: 500 var(--fs-button)/1 var(--ff-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  padding-inline: var(--s4);
+  padding-block: var(--s3);
+}
+.skip-link:focus-visible {
+  transform: translateY(0);
+  outline-offset: -4px;
+  outline-color: var(--bg);
+}
+
+
+/* ───────────────────────────────────────────────────────────────────────────
+   7 · COMPONENTS
+   ─────────────────────────────────────────────────────────────────────────── */
+
+/* ── MASTHEAD ──────────────────────────────────────────────────────────────
+   Sticky, 3.25rem, one row. The 1px rule is a box-shadow because a sticky
+   element cannot take a border without shifting layout — it is PERMANENT and
+   is never toggled on scroll. There are zero scroll listeners on this site. */
+.masthead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-masthead);
+  background-color: var(--bg);
+  box-shadow: var(--shadow-masthead);
+}
+
+.masthead__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  min-block-size: var(--masthead-h);
+}
+
+.wordmark {
+  font-family: var(--ff-serif);
+  font-size: var(--fs-wordmark);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--ink);
+  text-decoration: none;
+  margin-inline-end: auto;
+  white-space: nowrap;
+}
+.wordmark:hover { color: var(--accent); }
+
+/* Hidden below 52em rather than emptied, so the landmark never occupies a gap
+   and never appears in the a11y tree with nothing in it. */
+.nav { display: none; }
+
+.nav__list {
+  display: flex;
+  align-items: center;
+  gap: var(--s5);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nav__link {
+  display: inline-block;
+  font-family: var(--ff-mono);
+  font-size: var(--fs-overline);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--ink-soft);
+  text-decoration: none;
+  padding-block: var(--s2);
+  border-block-end: 2px solid transparent;
+}
+.nav__link:hover { color: var(--accent); }
+.nav__link[aria-current="page"] {
+  color: var(--ink);
+  border-block-end-color: var(--accent);
+}
+
+.masthead__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+/* The word MENU set in mono — never a hamburger glyph. */
+.menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--tap);
+  min-inline-size: var(--tap);
+  padding-inline: var(--s3);
+  font-family: var(--ff-mono);
+  font-size: var(--fs-button);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-1);
+  background-color: transparent;
+}
+.menu-btn:hover { background-color: var(--panel); border-color: var(--ink); }
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--tap);
+  block-size: var(--tap);
+  color: var(--ink-soft);
+  border-radius: var(--r-1);
+}
+.theme-toggle:hover { color: var(--accent); background-color: var(--panel); }
+.theme-toggle svg { inline-size: 1.125rem; block-size: 1.125rem; }
+/* Show the moon when light is active, the sun when dark is active. */
+.theme-toggle .icon-dark  { display: none; }
+.theme-toggle .icon-light { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-toggle .icon-dark  { display: block; }
+  :root:not([data-theme="light"]) .theme-toggle .icon-light { display: none; }
+}
+:root[data-theme="dark"]  .theme-toggle .icon-dark  { display: block; }
+:root[data-theme="dark"]  .theme-toggle .icon-light { display: none; }
+:root[data-theme="light"] .theme-toggle .icon-dark  { display: none; }
+:root[data-theme="light"] .theme-toggle .icon-light { display: block; }
+
+/* The full-width ruled list the MENU button toggles. */
+.nav__panel {
+  border-block-start: 1px solid var(--line);
+  background-color: var(--bg);
+}
+.nav__panel ul { list-style: none; margin: 0; padding: 0; }
+.nav__panel li + li { border-block-start: 1px solid var(--line); }
+.nav__panel a {
+  display: block;
+  padding-block: var(--s4);
+  font-family: var(--ff-mono);
+  font-size: var(--fs-overline);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-decoration: none;
+}
+.nav__panel a:hover { color: var(--accent); }
+.nav__panel a[aria-current="page"] { color: var(--accent); }
+
+@media (min-width: 52em) {
+  .nav        { display: flex; align-items: center; }
+  .menu-btn   { display: none; }
+  .nav__panel { display: none !important; }
+}
+
+/* ── THE LIVE DATELINE ─────────────────────────────────────────────────────
+   Directly under the masthead, NOT sticky, so it costs no scroll frame.
+   The status dot is a 0.5rem square — radius 0, nothing here is round — and
+   it is reinforcement only: the words open / closed carry the meaning. */
+.dateline {
+  border-block-end: 1px solid var(--line);
+  background-color: var(--bg);
+}
+.dateline__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  padding-block: var(--s3);
+  font-family: var(--ff-mono);
+  font-size: var(--fs-caption);
+  letter-spacing: 0.005em;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.dateline__sep { color: var(--line-strong); }
+.dateline__dot {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: var(--r-0);
+  background-color: var(--muted);
+  flex: none;
+}
+.dateline__dot--open   { background-color: var(--wa); }
+.dateline__dot--closed { background-color: var(--muted); }
+.dateline__status { color: var(--ink-soft); }
+
+/* ── BUTTONS ───────────────────────────────────────────────────────────────
+   2px radius is permitted here and on form controls only, so they read as
+   operable. No shadow, no lift, no scale — hover is colour and ground. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  min-block-size: var(--tap);
+  padding-inline: var(--s5);
+  padding-block: var(--s2);
+  font-family: var(--ff-mono);
+  font-size: var(--fs-button);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1;
+  text-align: center;
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-radius: var(--r-1);
+  background-color: transparent;
+  color: var(--ink);
+}
+
+/* Primary — accent fill. accent-ink on accent = 6.81:1 / 6.15:1. */
+.btn--accent {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.btn--accent:hover {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--accent-ink);
+}
+
+/* The standing conversion action. wa-ink on wa = 4.73:1 / 7.99:1. */
+.btn--wa {
+  background-color: var(--wa);
+  border-color: var(--wa);
+  color: var(--wa-ink);
+}
+.btn--wa:hover {
+  background-color: var(--wa-hover);
+  border-color: var(--wa-hover);
+  color: var(--wa-ink);
+}
+
+/* Secondary — a 1px ink border, never a ghost version of the primary. */
+.btn--ghost {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.btn--ghost:hover { background-color: var(--panel); color: var(--accent); border-color: var(--accent); }
+
+/* A quiet outlined control: OPEN RECORD, sort toggles, CLOSE RECORD. */
+.btn--quiet {
+  border-color: var(--line-strong);
+  color: var(--ink-soft);
+  padding-inline: var(--s4);
+}
+.btn--quiet:hover { background-color: var(--panel); color: var(--accent); border-color: var(--ink); }
+
+/* A text button with no box at all — CLEAR in the tray. */
+.btn--plain {
+  padding-inline: var(--s2);
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.btn--plain:hover { color: var(--accent-hover); }
+
+.btn--small { min-block-size: 2.25rem; padding-inline: var(--s4); }
+.btn--block { inline-size: 100%; }
+
+/* A plain accent text link with a trailing arrow — the hero's second action
+   and the register footer row. Never a second bordered sibling. */
+.link-arrow {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--s2);
+  font-family: var(--ff-mono);
+  font-size: var(--fs-button);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-decoration: none;
+  border-block-end: 1px solid currentColor;
+  padding-block-end: 2px;
+}
+.link-arrow:hover { color: var(--accent-hover); }
+
+/* ── CHIPS ─────────────────────────────────────────────────────────────────
+   Real <button>s with aria-pressed. Selected is an ink fill with a paper
+   label PLUS a 2px underline — never colour alone. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--tap);
+  padding-inline: var(--s4);
+  font-family: var(--ff-mono);
+  font-size: var(--fs-button);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--ink-soft);
+  background-color: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-1);
+}
+.chip:hover { background-color: var(--panel); color: var(--ink); border-color: var(--ink); }
+.chip[aria-pressed="true"] {
+  background-color: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.28em;
+}
+
+/* A non-interactive bordered mono label — the dossier FINISHES list.
+   Not a control, therefore radius 0. */
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tag {
+  display: inline-block;
+  padding-inline: var(--s3);
+  padding-block: var(--s2);
+  font-size: var(--fs-caption);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  color: var(--ink-soft);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-0);
+}
+
+/* ── PLATES (photography) ──────────────────────────────────────────────────
+   Type NEVER sits on a stone photograph. No scrim, no overlaid headline,
+   anywhere. Every caption sits beneath its plate, under a rule. */
+.plate { margin: 0; }
+.plate__frame {
+  position: relative;
+  z-index: var(--z-plate);
+  border: var(--plate-border);
+  background-color: var(--panel);
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
+}
+.plate__frame img,
+.plate__frame picture {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  filter: var(--plate-filter);
+}
+.plate--16x9 .plate__frame { aspect-ratio: 16 / 9; }
+.plate--4x3  .plate__frame { aspect-ratio: 4 / 3; }
+.plate--3x2  .plate__frame { aspect-ratio: 3 / 2; }
+.plate--1x1  .plate__frame { aspect-ratio: 1 / 1; }
+.plate--2x3  .plate__frame { aspect-ratio: 2 / 3; }
+
+.plate__cap {
+  border-block-start: 1px solid var(--line);
+  margin-block-start: var(--s3);
+  padding-block-start: var(--s2);
+  font-family: var(--ff-mono);
+  font-size: var(--fs-caption);
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* ── THE LEAD (home hero) ──────────────────────────────────────────────────
+   The paper panel overlaps the plate from the left at ≥64em only. Below that
+   it sits under the plate with no overlap and no negative margin. */
+.lead { row-gap: var(--s5); }
+.lead__panel {
+  grid-column: 1 / -1;
+  background-color: var(--bg);
+  border: 1px solid var(--line);
+  padding-inline: var(--s5);
+  padding-block: var(--s6);
+  display: grid;
+  gap: var(--s5);
+  justify-items: start;
+  position: relative;
+  z-index: calc(var(--z-plate) + 1);
+}
+@media (min-width: 64em) {
+  .lead__panel {
+    grid-column: 1 / 8;
+    grid-row: 2;
+    margin-block-start: -6rem;
+    padding-inline: var(--s7);
+    padding-block: var(--s7);
+  }
+  /* DOM order is plate first, panel second, so the panel lands in row 2 and
+     the negative margin lifts it over the plate's lower-left corner. */
+  .lead__plate { grid-row: 1; }
+}
+
+/* ── DATELINE FACTS ────────────────────────────────────────────────────────
+   Four checkable numbers. No icons, no cards, no counters animating up. */
+.facts {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.facts__cell {
+  display: grid;
+  gap: var(--s2);
+  padding-block: var(--s5);
+  padding-inline: var(--s4);
+}
+/* Hairlines between cells: vertical always, horizontal only on the 2×2 stack. */
+.facts__cell:nth-child(2n)     { border-inline-start: 1px solid var(--line); }
+.facts__cell:nth-child(n + 3)  { border-block-start: 1px solid var(--line); }
+.facts__cell:nth-child(2n + 1) { padding-inline-start: 0; }   /* flush at the gutter */
+.facts__value {
+  font-family: var(--ff-serif);
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.facts__label {
+  font-family: var(--ff-mono);
+  font-size: var(--fs-overline);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  color: var(--muted);
+}
+@media (min-width: 40em) {
+  .facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .facts__cell:nth-child(n + 3) { border-block-start: 0; }
+  .facts__cell + .facts__cell   { border-inline-start: 1px solid var(--line); padding-inline-start: var(--s4); }
+  .facts__cell:first-child      { padding-inline-start: 0; }
+}
+
+/* ── THE REGISTER PREVIEW (home) ───────────────────────────────────────────
+   Ruled rows, each an <a> filling the row. Hover and focus shift the ground
+   to --panel AND take the name to --accent: two simultaneous non-motion
+   signals, so it survives reduced motion and colour blindness alike. */
+.reg {
+  grid-column: 1 / -1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-block-start: 1px solid var(--line);
+}
+.reg__row {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s4);
+  padding-block: var(--s4);
+  padding-inline: var(--s3);
+  border-block-end: 1px solid var(--line);
+  text-decoration: none;
+  color: var(--ink);
+}
+.reg__row:hover,
+.reg__row:focus-visible {
+  background-color: var(--panel);
+}
+.reg__row:hover .reg__name,
+.reg__row:focus-visible .reg__name { color: var(--accent); }
+.reg__plate {
+  inline-size: 4rem;
+  aspect-ratio: 1 / 1;
+  border: var(--plate-border);
+  background-color: var(--panel);
+  overflow: hidden;
+}
+.reg__plate img { inline-size: 100%; block-size: 100%; object-fit: cover; filter: var(--plate-filter); }
+.reg__body { display: grid; gap: var(--s1); min-inline-size: 0; }
+.reg__name {
+  font-family: var(--ff-serif);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.reg__cat {
+  font-family: var(--ff-mono);
+  font-size: var(--fs-overline);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.reg__origin {
+  font-family: var(--ff-mono);
+  font-size: var(--fs-caption);
+  color: var(--muted);
+}
+.reg__mohs {
+  font-family: var(--ff-mono);
+  font-size: var(--fs-spec);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+  justify-self: end;
+  white-space: nowrap;
+}
+/* The closing ruled footer row, set as a link. */
+.reg__more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  padding-block: var(--s4);
+  padding-inline: var(--s3);
+  border-block-end: 1px solid var(--line);
+  font-family: var(--ff-mono);
+  font-size: var(--fs-button);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-decoration: none;
+}
+.reg__more:hover { background-color: var(--panel); color: var(--accent-hover); }
+
+/* ── THE FEATURE ───────────────────────────────────────────────────────────
+   ONE drop cap on the entire site: the first paragraph of the home Feature.
+   Never on the eighteen dossiers — a dossier is scanned, and a floated cap
+   fights the first fixation and pushes the spec table below the fold. */
+.feature > p:first-of-type::first-letter {
+  float: none;
+  font-size: inherit;
+  color: inherit;
+}
+@media (min-width: 40em) {
+  .feature > p:first-of-type::first-letter {
+    float: inline-start;
+    font-size: 3.6em;
+    line-height: 0.82;
+    font-weight: 400;
+    padding-inline-end: 0.12em;
+    padding-block-start: 0.06em;
+    color: var(--accent);
+  }
+}
+
+.pullquote {
+  margin: 0;
+  padding-inline-start: var(--s5);
+  border-inline-start: 3px solid var(--accent);
+  font-family: var(--ff-serif);
+  font-size: var(--fs-pullquote);
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: -0.01em;
+  line-height: 1.34;
+  color: var(--ink);
+  text-indent: -0.4em;   /* the opening quote mark hangs */
+}
+.pullquote p { max-inline-size: none; }
+.pullquote__attrib {
+  display: block;
+  margin-block-start: var(--s4);
+  font-family: var(--ff-mono);
+  font-size: var(--fs-overline);
+  font-weight: 500;
+  font-style: normal;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-indent: 0;
+}
+
+
+/* ═══ SIGNATURE MOVE · THE MARGINALIA COLUMN ════════════════════════════════
+   A genuine outer-margin note, not a sidebar: one class, two behaviours, no
+   duplicated markup and no JavaScript. Because the note and the paragraph it
+   annotates are direct children of the same twelve-column grid, the note lands
+   top-aligned beside its paragraph for free. Below 64em the identical element
+   flows inline as a ruled note between paragraphs — exactly what a printed
+   marginal note does when the page narrows. The 2px accent rule is the only
+   place --accent is used as a structural line, and it is what visually links
+   the notes across three pages. */
+.note {
+  grid-column: 1 / -1;
+  border-inline-start: 2px solid var(--accent);
+  padding-inline-start: var(--s3);
+  margin-block: var(--s5);
+  font: 400 var(--fs-caption)/1.45 var(--ff-mono);
+  color: var(--muted);
+  max-inline-size: var(--measure);
+}
+@media (min-width: 64em) {
+  .note {
+    grid-column: 9 / 12;
+    align-self: start;
+    margin-block: 0.35rem 0;
+    max-inline-size: none;
+  }
+}
+
+
+/* ═══ SIGNATURE MOVE · DOTTED LEADER SPEC ROWS ══════════════════════════════
+   Six lines of CSS that make a spec table read as a print catalogue sheet
+   rather than a product card. Drawing the leader with dt::after rather than a
+   <span> keeps the <dl> valid HTML. One component, four jobs: every stone
+   dossier, the Terms of Trade register, the Credentials register and the
+   Contact register.
+   MARKUP: <dl class="specs"><div class="spec"><dt>…</dt><dd>…</dd></div>…</dl> */
+.specs { margin: 0; }
+.spec {
+  display: flex;
+  align-items: baseline;
+  padding-block: var(--s3);
+  border-block-end: 1px solid var(--line);
+  margin: 0;
+}
+.spec dt {
+  display: flex;
+  align-items: baseline;
+  flex: 1 1 auto;
+  gap: var(--s2);
+  font: 500 var(--fs-overline)/1.4 var(--ff-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.spec dt::after {
+  content: "";
+  flex: 1 1 auto;
+  align-self: end;
+  block-size: 0.55em;
+  background-image: radial-gradient(circle at center, var(--line-strong) 1px, transparent 1.2px);
+  background-size: 5px 5px;
+  background-repeat: repeat-x;
+  background-position: 0 100%;
+}
+.spec dd {
+  margin: 0;
+  padding-inline-start: var(--s2);
+  font: 400 var(--fs-spec)/1.5 var(--ff-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  text-align: end;
+  white-space: nowrap;
+}
+/* A value long enough to wrap (an address, a sentence) opts out of nowrap. */
+.spec--wrap dd { white-space: normal; text-align: end; }
+.spec--wrap dt { white-space: normal; }
+
+/* A register: the same rows inside a 2px boundary. Terms of Trade,
+   Credentials, and the Contact register. */
+.specs--boxed {
+  border: 2px solid var(--line-strong);
+  padding-inline: var(--s4);
+}
+.specs--boxed .spec:last-child { border-block-end: 0; }
+.specs--panel { background-color: var(--panel); }
+/* One line tall, micro label — the Credentials register. */
+.specs--micro .spec dt { font-size: var(--fs-micro); letter-spacing: 0.08em; }
+.specs--micro .spec    { padding-block: var(--s4); }
+
+/* An unset channel. It looks like a form field awaiting entry rather than a
+   broken site. THE TWO-NULL RULE caps this at ONE row per register; beyond
+   that, the remainder collapses into a single honest sentence. */
+.value-pending {
+  color: var(--muted);
+  text-decoration: underline dotted 1px;
+  text-underline-offset: 0.3em;
+}
+/* The collapsed replacement sentence — spans the whole row, no leader. */
+.spec--collapsed {
+  display: block;
+  padding-block: var(--s4);
+  font: 400 var(--fs-caption)/1.55 var(--ff-mono);
+  color: var(--ink-soft);
+}
+.spec--collapsed dt { display: none; }
+.spec--collapsed dd {
+  padding-inline-start: 0;
+  text-align: start;
+  white-space: normal;
+  font: inherit;
+  color: inherit;
+  max-inline-size: var(--measure);
+}
+
+/* ── HAIRLINE-RULED LISTS ──────────────────────────────────────────────────
+   The quality policy points, the dossier COMMON USES, the contact checklist.
+   1rem of block padding so the hairline is never the only separator. */
+.ruled {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-block-start: 1px solid var(--line);
+}
+.ruled > li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s4);
+  padding-block: var(--s4);
+  border-block-end: 1px solid var(--line);
+}
+.ruled > li > p { margin: 0; }
+.ruled__num {
+  flex: none;
+  inline-size: 1.75rem;
+  font-family: var(--ff-mono);
+  font-size: var(--fs-overline);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.ruled--mono > li {
+  font-family: var(--ff-mono);
+  font-size: var(--fs-caption);
+  color: var(--ink-soft);
+}
+.ruled__head {
+  font-family: var(--ff-mono);
+  font-size: var(--fs-overline);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-block-end: var(--s3);
+}
+
+/* ── CHAIN OF CUSTODY ──────────────────────────────────────────────────────
+   Five numbered steps joined by a continuous 1px rule down the inline-start
+   edge, with each mono numeral carrying a --bg background so the rule breaks
+   cleanly behind it. No shadow, no circle. */
+.custody {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.custody::before {
+  content: "";
+  position: absolute;
+  inset-block: 1.1rem;
+  inset-inline-start: 0.75rem;
+  border-inline-start: 1px solid var(--line-strong);
+}
+.custody__step {
+  position: relative;
+  padding-inline-start: var(--s7);
+  padding-block: var(--s5);
+}
+.custody__num {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: var(--s5);
+  inline-size: 1.5rem;
+  text-align: center;
+  background-color: var(--bg);
+  padding-block: 0.15rem;
+  font-family: var(--ff-mono);
+  font-size: var(--fs-overline);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.custody__title {
+  font-family: var(--ff-serif);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  line-height: 1.32;
+  color: var(--ink);
+  margin-block-end: var(--s2);
+}
+@media (min-width: 64em) {
+  /* The rule hangs outside the text column, in the gutter. */
+  .custody { margin-inline-start: calc(-1 * var(--s7)); }
+}
+
+/* ── THE APPARATUS (filter bar) ────────────────────────────────────────────
+   Sticky below the masthead. Chips overflow inside their own scroller; the
+   page body never scrolls sideways. */
+.filterbar {
+  grid-column: 1 / -1;
+  position: sticky;
+  inset-block-start: var(--masthead-h);
+  z-index: var(--z-filterbar);
+  background-color: var(--bg);
+  border-block: 1px solid var(--line);
+  padding-block: var(--s3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3) var(--s4);
+}
+.filterbar__chips {
+  display: flex;
+  gap: var(--s2);
+  flex: 1 1 20rem;
+  min-inline-size: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  padding-block-end: 2px;   /* room for the focus ring inside the scroller */
+  scrollbar-width: thin;
+}
+.filterbar__search { flex: 0 1 18rem; min-inline-size: 0; }
+.filterbar__search input { inline-size: 100%; }
+
+/* The aria-live count. Its own line beneath the bar. */
+.count {
+  grid-column: 1 / -1;
+  font-family: var(--ff-mono);
+  font-size: var(--fs-thead);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  padding-block: var(--s3);
+}
+
+/* ── THE REGISTER TABLE ────────────────────────────────────────────────────
+   A real <table>: sticky <thead>, sortable header buttons with aria-sort, a
+   checkbox in the leading cell feeding the Block List tray. Rows are NOT
+   striped — the hairline plus 1rem of block padding does the work. */
+.regtable-wrap {
+  grid-column: 1 / -1;
+  display: none;
+  overflow-x: auto;
+}
+.regtable {
+  inline-size: 100%;
+  min-inline-size: 44rem;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.regtable th,
+.regtable td {
+  text-align: start;
+  vertical-align: top;
+  padding-block: var(--s4);
+  padding-inline: var(--s3);
+  border-block-end: 1px solid var(--line);
+}
+.regtable thead th {
+  position: sticky;
+  inset-block-start: calc(var(--masthead-h) + var(--filterbar-h));
+  z-index: 2;
+  background-color: var(--bg);
+  border-block-end: 2px solid var(--line-strong);
+  padding-block: var(--s3);
+  font-family: var(--ff-mono);
+  font-size: var(--fs-thead);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.regtable tbody tr:hover,
+.regtable tbody tr:focus-within { background-color: var(--panel); }
+.regtable tbody tr:hover .regtable__name,
+.regtable tbody tr:focus-within .regtable__name { color: var(--accent); }
+
+.regtable__check { inline-size: 2.5rem; }
+.regtable__name {
+  font-family: var(--ff-serif);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  line-height: 1.32;
+  color: var(--ink);
+  text-decoration: none;
+}
+.regtable__cat,
+.regtable__origin {
+  font-family: var(--ff-mono);
+  font-size: var(--fs-caption);
+  color: var(--muted);
+}
+.regtable__num {
+  font-family: var(--ff-mono);
+  font-size: var(--fs-spec);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+/* The TYPICAL BLOCK column: the mono string AND, beneath it, the elevation
+   drawn at the shared site scale, so eighteen drawings line up down one
+   column and become a direct size comparison. */
+.regtable__block { inline-size: 8rem; }
+.regtable__block .elev { margin-block-start: var(--s2); }
+.regtable__action { text-align: end; white-space: nowrap; }
+
+/* Sortable header: a real <button> inside the <th scope="col">. */
+.sortbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  font: inherit;
+  color: inherit;
+  padding: 0;
+  text-transform: inherit;
+  letter-spacing: inherit;
+}
+.sortbtn:hover { color: var(--ink); }
+.sortbtn::after { content: "↕"; font-size: 0.9em; color: var(--line-strong); }
+[aria-sort="ascending"]  .sortbtn::after { content: "↑"; color: var(--accent); }
+[aria-sort="descending"] .sortbtn::after { content: "↓"; color: var(--accent); }
+[aria-sort="ascending"]  .sortbtn,
+[aria-sort="descending"] .sortbtn { color: var(--ink); }
+
+/* A real checkbox, sized for a finger and given the accent. */
+.check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--tap);
+  min-block-size: var(--tap);
+  margin-inline-start: calc(-1 * var(--s3));
+}
+.check input[type="checkbox"] {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* ── PLATE CARDS — the same data below 52em ────────────────────────────────
+   The generator emits both the table and the cards; exactly one is displayed. */
+.cards {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--s5);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+@media (min-width: 40em) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 52em) {
+  .cards         { display: none; }
+  .regtable-wrap { display: block; }
+}
+.card {
+  display: grid;
+  gap: var(--s3);
+  align-content: start;
+  border: 1px solid var(--line);
+  background-color: var(--bg);
+  padding-inline: var(--s4);
+  padding-block: var(--s4);
+}
+.card:hover { background-color: var(--panel); }
+.card:hover .card__name { color: var(--accent); }
+.card__frame {
+  aspect-ratio: 4 / 3;
+  border: var(--plate-border);
+  background-color: var(--panel);
+  overflow: hidden;
+}
+.card__frame img { inline-size: 100%; block-size: 100%; object-fit: cover; filter: var(--plate-filter); }
+.card__name {
+  font-family: var(--ff-serif);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  line-height: 1.32;
+  color: var(--ink);
+  text-decoration: none;
+}
+.card__meta {
+  font-family: var(--ff-mono);
+  font-size: var(--fs-caption);
+  color: var(--muted);
+}
+.card__spec {
+  font-family: var(--ff-mono);
+  font-size: var(--fs-caption);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  border-block-start: 1px solid var(--line);
+  padding-block-start: var(--s3);
+}
+.card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  border-block-start: 1px solid var(--line);
+  padding-block-start: var(--s3);
+}
+
+/* ── THE STONE DOSSIER ─────────────────────────────────────────────────────
+   Works either as a standalone panel or as <tr class="dossier"><td colspan>.
+   Toggled with the hidden attribute — instant, no height animation. */
+.dossier {
+  border-block-end: 2px solid var(--line-strong);
+  background-color: var(--panel);
+}
+.dossier > td {
+  padding: 0;
+  border-block-end: 2px solid var(--line-strong);
+  background-color: var(--panel);
+}
+.dossier__inner {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 1.5rem;
+  row-gap: var(--s5);
+  padding-inline: var(--s5);
+  padding-block: var(--s6);
+}
+.dossier__plate  { grid-column: 1 / -1; }
+.dossier__record { grid-column: 1 / -1; display: grid; gap: var(--s5); align-content: start; }
+@media (min-width: 64em) {
+  .dossier__plate  { grid-column: 1 / 5; }
+  .dossier__record { grid-column: 5 / 13; }
+  .dossier__inner  { padding-inline: var(--s6); padding-block: var(--s7); }
+}
+.dossier__dateline {
+  font-family: var(--ff-mono);
+  font-size: var(--fs-overline);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.dossier__name {
+  font-family: var(--ff-serif);
+  font-size: var(--fs-h2);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.18;
+  color: var(--ink);
+}
+/* NO drop cap in a dossier — see .feature. */
+.dossier__history { max-inline-size: var(--measure); }
+.dossier__history::first-letter { font-size: inherit; float: none; color: inherit; }
+.dossier__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  border-block-start: 1px solid var(--line);
+  padding-block-start: var(--s5);
+}
+.dossier__close {
+  justify-self: start;
+  font-family: var(--ff-mono);
+  font-size: var(--fs-button);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding-block: var(--s2);
+}
+.dossier__close:hover { color: var(--accent); }
+
+/* ── THE ACTION BAR / BLOCK LIST TRAY ──────────────────────────────────────
+   ONE fixed element. With an empty list it carries the standing WhatsApp
+   action below 52em; with a non-empty list (.is-tray) it carries the
+   selection line, SEND LIST ON WHATSAPP and CLEAR at ANY width. */
+.actionbar {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: var(--z-tray);
+  min-block-size: var(--actionbar-h);
+  background-color: var(--panel);
+  box-shadow: var(--shadow-actionbar);
+  padding-block-end: env(safe-area-inset-bottom, 0);
+}
+.actionbar__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-block-size: var(--actionbar-h);
+}
+.actionbar__label {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  font-family: var(--ff-mono);
+  font-size: var(--fs-caption);
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.actionbar__count { color: var(--ink); font-weight: 500; }
+@media (min-width: 52em) {
+  .actionbar { display: none; }
+  .actionbar.is-tray { display: block; }
+}
+
+/* ── THE EMPTY STATE ───────────────────────────────────────────────────────
+   Fail with dignity and convert the failure. Never an illustration, never an
+   emoji, never a shrugging icon. */
+.empty {
+  grid-column: 1 / -1;
+  background-color: var(--panel);
+  border: 2px solid var(--line-strong);
+  padding-inline: var(--s5);
+  padding-block: var(--s6);
+  display: grid;
+  gap: var(--s4);
+  justify-items: start;
+}
+.empty__h {
+  font-family: var(--ff-mono);
+  font-size: var(--fs-spec);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.empty p { color: var(--ink-soft); }
+
+/* ── THE STANDING INVITATION ───────────────────────────────────────────────
+   Identical on index, products and quality, so it is muscle memory by the
+   third page. Sits on .band. */
+.invitation { display: grid; gap: var(--s5); }
+.invitation__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+/* The elevation must never sit on the --band ground, where --line-strong
+   falls to 2.42:1. If one is ever placed there, this lifts the drawing back
+   onto paper so it stays legible rather than silently disappearing. */
+.band .elev__draw { background-color: var(--bg); }
+
+/* ── FORMS ─────────────────────────────────────────────────────────────────
+   A real <label for> ABOVE every field, in mono overline style. A placeholder
+   is never a label. 17px text so iOS does not zoom. */
+.form { display: grid; gap: var(--s5); }
+.form__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--s5);
+}
+@media (min-width: 40em) {
+  .form__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .field--full { grid-column: 1 / -1; }
+}
+
+.field { display: grid; gap: var(--s2); min-inline-size: 0; }
+.field__label {
+  font-family: var(--ff-mono);
+  font-size: var(--fs-overline);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.field__req { color: var(--accent); }
+
+.field input,
+.field select,
+.field textarea,
+.input {
+  inline-size: 100%;
+  min-block-size: var(--tap);
+  padding-inline: var(--s3);
+  padding-block: 0.875rem;
+  font-family: var(--ff-serif);
+  font-size: 1.0625rem;   /* 17px — below this iOS zooms the viewport */
+  line-height: 1.4;
+  color: var(--ink);
+  background-color: var(--panel);
+  border: 1px solid var(--line-input);   /* 3.74:1 on panel */
+  border-radius: var(--r-1);
+  appearance: none;
+}
+.field textarea { min-block-size: 8rem; resize: vertical; }
+.field select {
+  /* A mono chevron drawn in CSS — no icon font, no SVG request. */
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink-soft) 50%),
+                    linear-gradient(135deg, var(--ink-soft) 50%, transparent 50%);
+  background-position: calc(100% - 1.05rem) 55%, calc(100% - 0.7rem) 55%;
+  background-size: 0.35rem 0.35rem, 0.35rem 0.35rem;
+  background-repeat: no-repeat;
+  padding-inline-end: var(--s7);
+}
+.field input::placeholder,
+.field textarea::placeholder { color: var(--muted); opacity: 1; }
+
+.field input:focus-visible,
+.field select:focus-visible,
+.field textarea:focus-visible,
+.input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  /* Darkens the border from the inside — no 1px layout shift. */
+  box-shadow: var(--shadow-field-focus);
+}
+
+/* Invalid: an accent border AND a mono message wired with aria-describedby
+   AND a role="alert" summary above the submit. Colour never signals alone. */
+.field.is-invalid input,
+.field.is-invalid select,
+.field.is-invalid textarea { border-color: var(--accent); }
+.field__error {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  font-family: var(--ff-mono);
+  font-size: var(--fs-caption);
+  color: var(--accent);
+}
+.field__error::before { content: "×"; font-weight: 500; }
+.field__hint {
+  font-family: var(--ff-mono);
+  font-size: var(--fs-caption);
+  color: var(--muted);
+}
+
+.form__alert {
+  border: 2px solid var(--accent);
+  background-color: var(--panel);
+  padding-inline: var(--s4);
+  padding-block: var(--s4);
+  font-family: var(--ff-mono);
+  font-size: var(--fs-caption);
+  line-height: 1.55;
+  color: var(--ink);
+}
+.form__alert ul { margin: var(--s2) 0 0; padding-inline-start: var(--s5); list-style: disc; }
+.form__alert a { color: var(--accent); }
+
+.form__note {
+  font-family: var(--ff-mono);
+  font-size: var(--fs-caption);
+  color: var(--muted);
+  max-inline-size: var(--measure);
+}
+
+/* Localhost-only launch gate banner. Renders nothing on a real host. */
+.launch-blocker {
+  border: 2px solid var(--accent);
+  background-color: var(--panel);
+  padding-inline: var(--s4);
+  padding-block: var(--s3);
+  margin-block: var(--s4);
+  font-family: var(--ff-mono);
+  font-size: var(--fs-caption);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+/* ── THE COLOPHON ──────────────────────────────────────────────────────────
+   A footer as an imprint that carries a capacity signal, not a sitemap dump. */
+.colophon {
+  border-block-start: 3px solid var(--rule);
+  background-color: var(--bg);
+}
+.colophon__cols {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--s6);
+}
+@media (min-width: 52em) {
+  .colophon__cols { grid-template-columns: 2fr 1fr 1fr; gap: var(--s6) var(--s5); }
+}
+.colophon__head {
+  font-family: var(--ff-mono);
+  font-size: var(--fs-overline);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-block-end: var(--s4);
+}
+.colophon__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
+.colophon__list a {
+  font-family: var(--ff-mono);
+  font-size: var(--fs-caption);
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+.colophon__list a:hover { color: var(--accent); }
+.address {
+  font-style: normal;
+  font-family: var(--ff-mono);
+  font-size: var(--fs-caption);
+  line-height: 1.6;
+  color: var(--muted);
+}
+.colophon__bottom {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s3);
+  border-block-start: 1px solid var(--line);
+  padding-block-start: var(--s4);
+  font-family: var(--ff-mono);
+  font-size: var(--fs-caption);
+  color: var(--muted);
+}
+
+
+/* ═══ SIGNATURE MOVE · THE BLOCK ELEVATION ══════════════════════════════════
+   Every one of the eighteen block dimensions is DRAWN, at ONE shared scale,
+   across the whole site. Zero images, zero JavaScript. The solid outline is
+   the smallest typical block, the dashed frame the largest, and one grid
+   square is one metre.
+
+   MARKUP
+   <figure class="elev" style="--lmin:260;--lmax:320;--hmin:160;--hmax:200">
+     <div class="elev__draw" role="img" aria-label="Block elevation drawn to
+          scale: typically 260 to 320 centimetres long and 160 to 200
+          centimetres high. Grid squares are one metre.">
+       <span class="elev__min"></span>
+     </div>
+     <figcaption class="elev__cap">260–320 × 160–200 × 160–200 cm — solid
+       outline is the smallest typical block, dashed the largest. Grid = 1 m.
+     </figcaption>
+   </figure>
+
+   WHY 10000%: a percentage colour stop on a 90deg gradient resolves against
+   the element's WIDTH, so one metre = 100cm/L of the width = (10000/L)%; on a
+   0deg gradient it resolves against the HEIGHT, so it must divide by --hmax,
+   not --lmax. One variable for both axes draws a metrically false vertical
+   grid. Two variables — --gx and --gy — is the correct fix.
+
+   ONE SCALE EVERYWHERE, no exceptions. The five slab products are drawn on
+   the same 1 m grid at the same --cm as the blocks, so a 120 × 60 cm veneer
+   sheet really does render at a third the width of a 350 cm block. That
+   difference IS the information; a 1:10 enlargement would forfeit exactly the
+   credibility the drawing exists to earn. Thickness is undrawable at this
+   scale and is stated in the caption and the spec <dl> instead. */
+.elev {
+  --cm: 0.72px;
+  --gx: calc(10000% / var(--lmax));
+  --gy: calc(10000% / var(--hmax));
+  margin: 0;
+}
+.elev__draw {
+  position: relative;
+  inline-size: calc(var(--lmax) * var(--cm));
+  block-size: calc(var(--hmax) * var(--cm));
+  border: 1px dashed var(--line-strong);
+  background-image:
+    repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px var(--gx)),
+    repeating-linear-gradient(0deg,  var(--line) 0 1px, transparent 1px var(--gy));
+  background-position: 0 100%;
+}
+.elev__min {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-end: 0;
+  inline-size: calc(var(--lmin) / var(--lmax) * 100%);
+  block-size: calc(var(--hmin) / var(--hmax) * 100%);
+  border: 1px solid var(--ink);
+}
+.elev__cap {
+  font: 400 var(--fs-caption)/1.45 var(--ff-mono);
+  color: var(--muted);
+  margin-block-start: var(--s2);
+  max-inline-size: var(--measure);
+}
+
+/* --cm is the ONLY thing that changes with viewport. */
+@media (min-width: 40em) { .elev:not(.elev--table) { --cm: 0.9px; } }
+@media (min-width: 64em) { .elev:not(.elev--table) { --cm: 1.1px; } }
+
+/* The register table's TYPICAL BLOCK column (and the mobile plate cards):
+   eighteen drawings sharing one scale down a single column, which turns the
+   column into a direct size comparison. 350cm × 0.24px = 84px, inside 6rem. */
+.elev--table { --cm: 0.24px; }
+.elev--table .elev__cap { display: none; }
+
+/* Below 480px the vertical grid is dropped and a micro '1 M' label with a 1px
+   tick sits under the first cell. */
+@media (max-width: 29.99em) {
+  .elev:not(.elev--table) .elev__draw {
+    background-image: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px var(--gx));
+    margin-block-end: 1.1rem;
+  }
+  .elev:not(.elev--table) .elev__draw::after {
+    content: "1 M";
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: 0;
+    inline-size: var(--gx);
+    border-inline-start: 1px solid var(--line-strong);
+    border-inline-end: 1px solid var(--line-strong);
+    padding-inline-start: 3px;
+    padding-block-start: 2px;
+    font: 400 var(--fs-micro)/1.2 var(--ff-mono);
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+}
+
+
+/* ───────────────────────────────────────────────────────────────────────────
+   8 · MOTION
+   Exactly three animated things on this site and no scroll listeners anywhere.
+   Only colour, background-color, border-color and opacity are ever animated —
+   never transform, width, height, box-shadow, filter or `all`.
+   ─────────────────────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+
+  /* (1) State transitions. */
+  a,
+  .btn,
+  .chip,
+  .nav__link,
+  .link-arrow,
+  .menu-btn,
+  .theme-toggle,
+  .reg__row,
+  .reg__more,
+  .card,
+  .card__name,
+  .regtable tbody tr,
+  .regtable__name,
+  .sortbtn,
+  .dossier__close,
+  .colophon__list a,
+  .field input,
+  .field select,
+  .field textarea {
+    transition:
+      color var(--dur) var(--ease),
+      background-color var(--dur) var(--ease),
+      border-color var(--dur) var(--ease),
+      opacity var(--dur) var(--ease);
+  }
+
+  /* (2) The dossier reveal. The panel itself is toggled with the `hidden`
+     attribute — instant, because height animation is the expensive one. Only
+     its inner content fades, and only here: outside this block the fade is
+     not declared at all, so a reduced-motion reader gets the content
+     instantly and completely. */
+  @keyframes dossier-fade { from { opacity: 0; } to { opacity: 1; } }
+  .dossier.is-open .dossier__inner,
+  .dossier:not([hidden]) .dossier__inner {
+    animation: dossier-fade 160ms var(--ease) both;
+  }
+}
+
+/* (3) Deep-link targets clear the sticky masthead — declared in §4 as
+   scroll-margin-block-start, which is not motion and applies always. */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* ───────────────────────────────────────────────────────────────────────────
+   9 · PRINT — a buyer will print the spec sheet
+   ─────────────────────────────────────────────────────────────────────────── */
+@media print {
+  :root {
+    --bg: #FFFFFF;
+    --panel: #FFFFFF;
+    --band: #FFFFFF;
+    --ink: #000000;
+    --ink-soft: #1A1A1A;
+    --muted: #444444;
+    --accent: #000000;
+    --accent-hover: #000000;
+    --accent-ink: #FFFFFF;
+    --wa: #FFFFFF;
+    --wa-ink: #000000;
+    --line: #999999;
+    --line-strong: #666666;
+    --line-input: #666666;
+    --rule: #000000;
+    --plate-filter: none;
+  }
+
+  body {
+    background: #FFFFFF !important;
+    background-image: none !important;
+    color: #000000;
+    font-size: 11pt;
+    padding-block-end: 0;
+  }
+
+  /* Chrome, not content. */
+  .masthead__tools,
+  .nav,
+  .nav__list,
+  .nav__panel,
+  .menu-btn,
+  .theme-toggle,
+  .skip-link,
+  .actionbar,
+  .filterbar,
+  .btn,
+  .chip,
+  .sortbtn::after,
+  .dossier__close,
+  .dossier__actions,
+  .card__actions,
+  .regtable__check,
+  .regtable__action,
+  .check,
+  .form__alert,
+  .invitation__actions {
+    display: none !important;
+  }
+
+  .masthead {
+    position: static;
+    box-shadow: none;
+    border-block-end: 1pt solid #000;
+  }
+  .wrap { max-inline-size: none; padding-inline: 0; }
+  .sec  { padding-block: 1.5rem; border-block-start: 2pt solid #000; }
+  .band { border-block: 2pt solid #000; }
+
+  /* Every dossier prints, open or not — the sheet is the point. */
+  .dossier[hidden]    { display: block !important; }
+  tr.dossier[hidden]  { display: table-row !important; }
+  .dossier__inner     { padding-inline: 0; }
+
+  /* Print the URL a buyer would otherwise lose. */
+  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.85em; word-break: break-all; }
+  a { color: #000; text-decoration: none; }
+
+  /* The drawings and the dotted leaders are the document; force them. */
+  .elev, .elev__draw, .elev__min, .spec dt::after {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .elev:not(.elev--table) { --cm: 0.6px; }
+
+  .spec, .ruled > li, .reg__row, .regtable tbody tr, .card, .custody__step,
+  .dossier__inner, figure, .plate {
+    break-inside: avoid;
+  }
+  h1, h2, h3 { break-after: avoid; }
+
+  .regtable-wrap { display: block !important; overflow: visible; }
+  .regtable      { min-inline-size: 0; }
+  .regtable thead th { position: static; }
+  .cards         { display: none !important; }
+}
+
+
+/* ───────────────────────────────────────────────────────────────────────────
+   10 · PAGE-LEVEL — contact.html
+   Four small classes, added here rather than in a page <style> block. Nothing
+   above is redefined; these only place blocks that share one grid cell.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+/* The Contact Register and the What-to-Include checklist share ONE grid cell
+   (.col-side, 9/13), so the checklist sits directly beneath the register
+   instead of dropping to a new grid row below the tall enquiry form. */
+.side-stack        { display: grid; gap: var(--s7); align-content: start; }
+.side-stack__title { margin-block-end: var(--s4); }
+.side-stack__cap   { margin-block-start: var(--s3); }
+
+/* The colophon's first column: wordmark, description, address. */
+.imprint       { display: grid; gap: var(--s4); }
+.imprint p     { margin-block-start: 0; }
+.address__map  { margin-block-start: var(--s2); }
+
+
+/* ───────────────────────────────────────────────────────────────────────────
+   10 · PAGE · products.html — three additions, no redefinitions
+   ─────────────────────────────────────────────────────────────────────────── */
+
+/* The filter bar's measured height. --filterbar-h exists ONLY to offset the
+   sticky <thead>; the shipped default of 4rem assumes a 2.75rem control row,
+   but the 17px search field renders at 3.375rem, so the real bar is
+   3.5rem + 1.5rem block padding + 2 hairlines = 82px. Measured in-page at
+   832px and 1440px, where the table (and therefore this offset) is live. */
+:root { --filterbar-h: 5.125rem; }
+
+/* The eighteen stone dossiers when the generator emits them as standalone
+   <section class="dossier"> panels rather than table rows: one full-width
+   grid cell holding the stack, so a record is never laid out one column
+   wide. Adds no rule, no ground and no radius of its own. */
+.dossier-set {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--s5);
+}
+
+/* The colophon's first column: wordmark, one-line description, address.
+   Overrides the 1.25rem paragraph rhythm with the footer's 1rem, and works
+   on the <address> too, which `p + p` cannot reach. */
+.colophon__about > * + * { margin-block-start: var(--s4); }
+
+/* ───────────────────────────────────────────────────────────────────────────
+   11 · PAGE · index.html — one addition, no redefinitions
+   ─────────────────────────────────────────────────────────────────────────── */
+
+/* THE LEAD's paper panel occupies grid-column 1 / 8 and the hero plate 6 / -1,
+   so at 64em and above the panel overlaps the plate's inline start by about
+   188px at the 78rem frame — and with it the start of the plate's caption,
+   which sits at that same edge. Aligning this ONE caption to the end keeps
+   every word clear of the panel. Same rule, same type, same colour; below
+   64em, where nothing overlaps, it reads left-aligned as every other caption. */
+.lead__cap { text-align: end; }
+@media (max-width: 63.99em) { .lead__cap { text-align: start; } }
+
+/* ── .link — the record-opening control in the register ────────────────────
+   A real <button> that must read as a control without becoming a button
+   shape: mono, tracked, uppercase, matching .dossier__close so opening and
+   closing a record look like the same pair of actions. */
+.link {
+  font-family: var(--ff-mono);
+  font-size: var(--fs-button);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  padding: var(--s2) 0;
+  cursor: pointer;
+  text-align: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--line-strong);
+}
+.link:hover { text-decoration-color: currentColor; }
+.link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  text-decoration-color: currentColor;
+}
+.link[aria-expanded="true"] { color: var(--ink); }

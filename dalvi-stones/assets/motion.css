@@ -1,0 +1,131 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   MOTION
+
+   Values measured from live apple.com and stripe.com CSS, August 2026.
+
+   The governing rule: an element may move only if it is a section header
+   block arriving for the first time, a grid of records arriving with it, or
+   the direct same-frame consequence of something the visitor just did.
+   Everything else — every rule, every hairline, every number, every body
+   paragraph — is simply there from frame one. Restraint is the effect.
+
+   Nothing here is required for the page to work. motion.js marks elements as
+   [data-reveal] at boot and immediately settles anything already on screen,
+   so with JavaScript off, or before this file loads, every element is at its
+   final position and fully opaque.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* Entrance. P1 sits on the origin, so the element leaves at full velocity
+     and spends the rest of the duration decelerating: instant, then settling. */
+  --ease-enter: cubic-bezier(0, 0, .2, 1);
+  /* Symmetric — looks identical played backwards, so it suits anything that
+     returns the way it came: hover, focus, toggles. */
+  --ease-state: cubic-bezier(.4, 0, .6, 1);
+  /* Gentler off the line, for elements crossing a real distance. */
+  --ease-move:  cubic-bezier(.25, 1, .5, 1);
+  /* Accelerates away and never decelerates, so a leaving element reads as
+     dismissed rather than as failing to arrive. */
+  --ease-exit:  cubic-bezier(.4, 0, 1, 1);
+  /* Scroll-linked motion is never eased: the thumb already supplies it. */
+  --ease-scrub: linear;
+
+  --t-tap:    120ms;
+  --t-out:    200ms;
+  --t-micro:  240ms;
+  --t-ui:     320ms;
+  --t-fade:   400ms;  /* the opacity leg of a reveal */
+  --t-move:   500ms;  /* the transform leg — deliberately 100ms longer */
+  --t-settle: 560ms;
+  --t-line:   640ms;
+
+  --stagger:      90ms;
+  --stagger-grid: 45ms;
+
+  --rise: 20px;   /* the maximum a reveal is ever allowed to travel */
+}
+
+@media (prefers-reduced-motion: no-preference) {
+
+  /* ── The one reveal ─────────────────────────────────────────────────────
+     Applied to section header blocks and to record grids as a whole — never
+     to 347 cards individually, which is what makes competitors' sites crawl. */
+  [data-reveal] {
+    opacity: 0.001;
+    transform: translate3d(0, var(--rise), 0);
+    transition:
+      opacity   var(--t-fade) var(--ease-enter) var(--reveal-delay, 0ms),
+      transform var(--t-move) var(--ease-enter) var(--reveal-delay, 0ms);
+    will-change: opacity, transform;
+  }
+
+  [data-reveal].is-in {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Release the compositor layer once the element has arrived; holding
+     will-change on every revealed block is a memory leak on a cheap phone. */
+  [data-reveal].is-done { will-change: auto; }
+
+  /* Children of a revealed header stagger behind it. Capped at four, because
+     a header block is an eyebrow, a headline, a standfirst and one CTA. */
+  [data-reveal-stagger] > * {
+    opacity: 0.001;
+    transform: translate3d(0, var(--rise), 0);
+    transition:
+      opacity   var(--t-fade) var(--ease-enter),
+      transform var(--t-move) var(--ease-enter);
+  }
+  [data-reveal-stagger].is-in > *          { opacity: 1; transform: none; }
+  [data-reveal-stagger].is-in > *:nth-child(1) { transition-delay: 0ms; }
+  [data-reveal-stagger].is-in > *:nth-child(2) { transition-delay: calc(var(--stagger) * 1); }
+  [data-reveal-stagger].is-in > *:nth-child(3) { transition-delay: calc(var(--stagger) * 2); }
+  [data-reveal-stagger].is-in > *:nth-child(n+4) { transition-delay: calc(var(--stagger) * 3); }
+
+  /* ── Photographs ────────────────────────────────────────────────────────
+     Each fades up over its own baked blur, so a slow connection shows the
+     photograph's colour immediately and then resolves, rather than snapping
+     from an empty box. */
+  picture img {
+    opacity: 0;
+    transition: opacity var(--t-fade) var(--ease-enter);
+  }
+  picture img.is-loaded,
+  picture img[data-eager] { opacity: 1; }
+
+  /* ── State ──────────────────────────────────────────────────────────────
+     Colour only. Never transition `all`, and never transition a property
+     that triggers layout. */
+  a, button, summary,
+  .link, .btn, .chip,
+  input, select, textarea {
+    transition:
+      color            var(--t-micro) var(--ease-state),
+      background-color var(--t-micro) var(--ease-state),
+      border-color     var(--t-micro) var(--ease-state),
+      opacity          var(--t-micro) var(--ease-state);
+  }
+
+  .btn:active,
+  .chip:active { transform: scale(.985); transition-duration: var(--t-tap); }
+}
+
+/* ── The reduced-motion contract ──────────────────────────────────────────
+   Not "faster" — off. Everything sits at its final state, immediately.
+   Of twenty Indian competitor sites examined, not one shipped this. */
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal],
+  [data-reveal-stagger] > *,
+  picture img {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
