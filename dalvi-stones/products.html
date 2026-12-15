@@ -678,7 +678,17 @@
 
     function openersFor(panel) { return qsa('[aria-controls="' + panel.id + '"]'); }
 
+    /* The address bar points at the open record, so it can be copied and sent. */
+    function shortId(panel) { return panel.id.replace(/^dossier-/, ''); }
+    function setHash(hash) {
+      if (window.history && history.replaceState) {
+        history.replaceState(null, '', location.pathname + location.search + hash);
+      }
+    }
+
     function closePanel(panel) {
+      var h = location.hash.slice(1);
+      if (h === panel.id || h === shortId(panel)) setHash('');
       panel.hidden = true;
       panel.classList.remove('is-open');
       openersFor(panel).forEach(function (b) {
@@ -696,6 +706,7 @@
         if (b.hasAttribute('aria-expanded')) b.setAttribute('aria-expanded', 'true');
       });
       lastOpener = opener || null;
+      setHash('#' + shortId(panel));
       if (panel.scrollIntoView) {
         panel.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
       }
@@ -735,7 +746,7 @@
     function openFromHash() {
       var id = location.hash.slice(1);
       if (!id) return;
-      var panel = document.getElementById(id);
+      var panel = document.getElementById('dossier-' + id) || document.getElementById(id);
       if (!panel || !panel.classList.contains('dossier')) return;
       openPanel(panel, openersFor(panel)[0] || null);
       if (!panel.hasAttribute('tabindex')) panel.setAttribute('tabindex', '-1');
