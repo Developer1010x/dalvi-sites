@@ -434,6 +434,11 @@
   }
 
   function init() {
+    /* No phone, WhatsApp, email or form endpoint yet: the site is information only.
+       CSS in premium.css hides the forms and enquiry buttons that could not work. */
+    if (!S.phone && !S.whatsapp && !S.email && !S.formEndpoint) {
+      document.documentElement.classList.add('info-only');
+    }
     try { apply(); }  catch (e) { console.warn('[site] config apply failed', e); }
     try { theme(); }  catch (e) { console.warn('[site] theme failed', e); }
     try { years(); }  catch (e) { console.warn('[site] year stamp failed', e); }

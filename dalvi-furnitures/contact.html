@@ -7,7 +7,7 @@
 <title>Request a Quote or a Free Site Visit | Dalvi Furnitures &amp; Interiors, Millers Road Bengaluru</title>
 <meta name="description" content="Tell us the floor and we will measure it. Free site visit anywhere in Bengaluru, a free 2D layout, and one itemised quotation covering what we make, what we supply as an authorised dealer and what we import. WhatsApp, call, or send the form.">
 
-<!-- Stamp the saved theme before first paint so the page never flashes. -->
+
 <script>(function(){try{var t=localStorage.getItem('dalvi-theme');if(t){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();</script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -38,10 +38,7 @@
 <a class="skip-link" href="#main">Skip to content</a>
 
 
-<!-- ══ UTILITY BAR ═══════════════════════════════════════════════════════
-     Where we are, whether we are open, and the two channels a Bengaluru
-     buyer actually uses. Anything unconfigured is removed by site.js, so
-     the row stays a flex row and never leaves a hole. -->
+
 <div class="utility">
   <div class="utility__inner wrap">
     <span class="utility__addr">Millers Road, Bengaluru 560051</span>
@@ -57,7 +54,7 @@
 </div>
 
 
-<!-- ══ MASTHEAD ══════════════════════════════════════════════════════════ -->
+
 <header class="masthead" data-masthead>
   <div class="masthead__inner wrap">
 
@@ -87,7 +84,7 @@
 </header>
 
 
-<!-- ══ MOBILE DRAWER ═════════════════════════════════════════════════════ -->
+
 <div class="drawer" id="site-drawer" data-drawer>
   <div class="drawer__scrim" data-drawer-close></div>
   <div class="drawer__panel" role="dialog" aria-modal="true" aria-label="Menu">
@@ -112,12 +109,7 @@
 
 <main id="main" tabindex="-1">
 
-  <!-- ══ QUOTE / SITE-VISIT FORM + WHERE WE ARE ══════════════════════════
-       One section, two columns at 64em. The FORM COLUMN IS FIRST IN DOM
-       ORDER (col-7); the address column is col-5 at the narrow measure.
-       The h1 and the lede sit above both columns rather than inside the
-       form panel, so the page still reads as a whole when site.js removes
-       an unconfigured contact affordance from either column. -->
+  
   <section class="section section--flush" id="enquiry" aria-labelledby="contact-title">
     <div class="wrap">
 
@@ -128,14 +120,11 @@
         <p class="small muted">Answered Monday to Saturday, 10:00&ndash;17:30, from the workshop on Millers Road.</p>
       </div>
 
+      <p class="info-note">Visit the showroom on Millers Road, Monday to Saturday, 10:00&ndash;17:30. The address is listed on this page.</p>
+
       <div class="grid">
 
-        <!-- ── Form column (first in DOM order) ──────────────────────────
-             The form itself is never removed — it is the page. The config
-             decides only how it travels: a POST to SITE.formEndpoint, a
-             handoff to SITE.email, or a wa.me deep link. The WhatsApp
-             button below carries data-needs, so it disappears rather than
-             naming a channel that does not exist. -->
+        
         <div class="col-7">
 
           <div class="form-panel" id="enquiry-panel">
@@ -207,13 +196,7 @@
                 </select>
               </div>
 
-              <!-- Qualifying question 1. A floor plan halves the first call.
-                   THE FILE INPUT IS DELETED ON PURPOSE: this form hands off
-                   to mail or to WhatsApp, and neither carries an attachment
-                   from a web page. A field that silently drops a 4 MB
-                   drawing is worse than no field, so WhatsApp is named as
-                   the mechanism instead. Re-add the input only when
-                   SITE.formEndpoint accepts multipart uploads. -->
+              
               <fieldset class="fieldset" aria-describedby="h-plan">
                 <legend class="fieldset__legend">Do you have a floor plan?</legend>
                 <div class="radio-row">
@@ -224,7 +207,7 @@
                 <span class="field__hint" id="h-plan">This form cannot carry an attachment. If you have a plan, send it on WhatsApp or bring it to the showroom &mdash; a PDF, a JPG or a photo of a printout is fine. No plan is not a problem: we measure the floor ourselves.</span>
               </fieldset>
 
-              <!-- Qualifying question 2. Reply on the channel she reads. -->
+              
               <fieldset class="fieldset">
                 <legend class="fieldset__legend">Reply on</legend>
                 <div class="radio-row">
@@ -240,7 +223,7 @@
                 <span class="field__hint" id="h-details">Where in Bengaluru, the carpet area if you know it, when you need it installed, and anything already on the floor that has to stay.</span>
               </div>
 
-              <!-- Honeypot. Off-screen, never focusable, never announced. -->
+              
               <div class="hp" aria-hidden="true">
                 <label for="f-gotcha">Leave this field empty</label>
                 <input id="f-gotcha" name="_gotcha" type="text" tabindex="-1" autocomplete="off">
@@ -257,7 +240,7 @@
 
           </div>
 
-          <!-- Replaces the panel in place on success. Focus moves here. -->
+          
           <div class="success" id="enquiry-sent" hidden>
             <h2 class="h3" id="enquiry-sent-title" tabindex="-1">We have it.</h2>
             <p id="enquiry-sent-body">Expect a call or a WhatsApp within one working day. We answer Monday to Saturday, 10:00&ndash;17:30.</p>
@@ -266,7 +249,7 @@
 
         </div>
 
-        <!-- ── Where we are ─────────────────────────────────────────────── -->
+        
         <div class="col-5">
           <div class="narrow stack">
 
@@ -361,7 +344,7 @@
 </main>
 
 
-<!-- ══ FOOTER ════════════════════════════════════════════════════════════ -->
+
 <footer class="footer">
   <div class="wrap">
 
@@ -430,7 +413,7 @@
 </footer>
 
 
-<!-- ══ MOBILE ACTION DOCK ════════════════════════════════════════════════ -->
+
 <div class="dock" data-dock data-needs="phone|whatsapp">
   <a class="dock__btn dock__btn--primary" data-wa="Hi Dalvi Furnitures. I would like a quote for an office fit-out in Bengaluru.">WhatsApp</a>
   <a class="dock__btn dock__btn--ghost" data-tel>Call</a>
@@ -438,18 +421,7 @@
 
 
 
-<!-- ══ ENQUIRY FORM ══════════════════════════════════════════════════════
-     Vanilla, no backend, no dependency. Three jobs:
-       1. pre-select the category from ?cat=ws-01, validated against the
-          option list before it is applied;
-       2. validate on submit, with one inline message per field — the field
-          keeps a 2px --error inline-start rule and the message is set in
-          --ink at weight 600, so colour is never the only signal;
-       3. deliver on whichever channel is configured — a POST to
-          SITE.formEndpoint, a mail handoff to SITE.email, or a wa.me deep
-          link built from the filled fields. Nothing is hardcoded here.
-     Runs after site.js so it sees the DOM once unconfigured elements have
-     already been removed. ═════════════════════════════════════════════ -->
+
 <script>
 (function () {
   'use strict';
