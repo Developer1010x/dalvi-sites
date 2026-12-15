@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://developer1010x.github.io/dalvi-sites/sitemap.xml
