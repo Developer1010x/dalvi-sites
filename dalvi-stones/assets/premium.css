@@ -1,0 +1,61 @@
+/* Dalvi Stones: premium finish and small-screen fixes. Loaded last. */
+:root { --gold: #8A6A2F; --lift: 0 28px 60px -34px rgba(36, 24, 10, .55); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --gold: #C9A45C; } }
+:root[data-theme="dark"] { --gold: #C9A45C; }
+
+html { scroll-padding-block-start: 5rem; }
+body { overflow-wrap: break-word; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .btn { transition: translate .25s ease, box-shadow .25s ease, background-color .2s ease, border-color .2s ease; }
+  .btn:hover { translate: 0 -2px; box-shadow: 0 10px 22px -12px rgba(20, 14, 8, .55); }
+}
+
+/* Phones: form text of 16px or more stops iOS zooming into a field. */
+@media (max-width: 51.99em) {
+  input, select, textarea { font-size: max(1rem, 16px); }
+}
+
+/* Quieter rules, more air. */
+.sec { border-block-start-width: 1px; border-block-start-color: var(--line); }
+.band { border-block-width: 1px; border-color: var(--gold); }
+@media (min-width: 64em) { .sec { padding-block: var(--s11) var(--s10); } .band .sec { padding-block: var(--s7); } }
+
+.t-display { font-size: clamp(2.5rem, 1.3rem + 5.2vw, 5.25rem); line-height: 1.02; }
+.t-overline::before { content: ""; display: inline-block; inline-size: 2rem; block-size: 1px; margin-inline-end: .75rem; vertical-align: middle; background: var(--gold); }
+.facts__value { font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem); font-weight: 300; }
+.btn { min-block-size: 3rem; letter-spacing: .14em; }
+
+.lead__plate .plate__frame, .dossier__plate .plate__frame { box-shadow: var(--lift); border-color: transparent; }
+@media (min-width: 64em) { .lead__panel { background-color: var(--bg); border-block-start: 2px solid var(--gold); box-shadow: var(--lift); } }
+.card { transition: translate .3s ease, box-shadow .3s ease, border-color .3s ease; }
+@media (hover: hover) { .card:hover { translate: 0 -4px; box-shadow: var(--lift); border-color: var(--gold); } }
+
+/* A dark footer to close each page. */
+@media screen {
+  .colophon {
+    --bg: #100D0A; --panel: #221D16; --ink: #EDE7DC; --ink-soft: #CFC7B9; --muted: #A79C8C;
+    --accent: #E4735C; --accent-hover: #F08A72; --line: #342D23; --line-strong: #6A5F50; --focus: #E4735C;
+    background-color: var(--bg); color: var(--ink); border-block-start: 2px solid var(--gold);
+  }
+}
+
+/* Phones */
+@media (max-width: 39.99em) {
+  /* The logo, menu and theme buttons fill the bar; WhatsApp stays in the pages below. */
+  .masthead__tools .btn--wa, .masthead__tools > .u-wide { display: none; }
+  .masthead__bar { gap: var(--s2); }
+  .actions .btn { flex: 1 1 100%; }
+  .spec dt, .spec dd { white-space: normal; }
+  .spec dd { min-inline-size: 0; }
+  .colophon__list a { display: inline-block; padding-block: .4rem; }
+}
+@media (max-width: 26em) { .masthead .wordmark { font-size: .9375rem; letter-spacing: .06em; } }
+@media (max-width: 22em) { .masthead .wordmark { font-size: .8125rem; letter-spacing: .02em; } }
+
+/* Tablets: drop the table thumbnails so the register fits without sideways scrolling. */
+@media (min-width: 52em) and (max-width: 63.99em) {
+  .regtable__thumb { display: none; }
+  .regtable th, .regtable td { padding-inline: var(--s2); }
+}
